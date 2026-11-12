@@ -1,0 +1,107 @@
+[
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:27.4850000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000001",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 1 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:31.5790000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000002",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 2 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:35.3290000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000003",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 3 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:39.1900000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000004",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 4 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:43.1120000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000005",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 5 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:47.1440000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000006",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 6 }
+  },
+  {
+    "headers": {
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-10T22:18:51.0510000Z",
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_id": "00000000-0000-4000-8000-000000000007",
+      "cloudEvents_source": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/EXAMPLE-RG/PROVIDERS/MICROSOFT.DEVICES/IOTHUBS/EXAMPLE-HUB",
+      "cloudEvents_specversion": "1.0",
+      "cloudEvents_iothubconauthmethod": "{\"scope\":\"device\",\"type\":\"sas\",\"issuer\":\"iothub\"}",
+      "cloudEvents_iothubconauthgenid": "000000000000000001",
+      "cloudEvents_test": "123321",
+      "cloudEvents_test2": "123321"
+    },
+    "payload": { "msg_id": 7 }
+  }
+]

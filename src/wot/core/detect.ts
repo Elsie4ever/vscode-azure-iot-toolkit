@@ -25,8 +25,21 @@ export function isJsonSchema(value: unknown): value is JsonObject {
     if (!isObject(value) || hasWotContext(value)) {
         return false;
     }
+
     if (typeof value.$schema === "string") {
         return /^https?:\/\/json-schema\.org(?:\/|#|$)/i.test(value.$schema);
     }
     return typeof value.type === "string" || Array.isArray(value.type) || isObject(value.properties);
+}
+
+export function isTelemetryEnvelope(value: unknown): value is JsonObject & { headers: JsonObject; payload: unknown } {
+    return isObject(value) && isObject(value.headers) && Object.prototype.hasOwnProperty.call(value, "payload");
+}
+
+export function isTelemetrySample(value: unknown): boolean {
+    if (Array.isArray(value)) {
+        return value.length > 0 && value.every((item) => isTelemetryEnvelope(item) ||
+            (isObject(item) && !isJsonSchema(item) && !hasWotContext(item)));
+    }
+    return isTelemetryEnvelope(value);
 }

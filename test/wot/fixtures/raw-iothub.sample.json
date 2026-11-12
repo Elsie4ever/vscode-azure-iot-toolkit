@@ -1,0 +1,506 @@
+[
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:21.1030000Z"
+    },
+    "payload": {
+      "temperature": 29.85215514125599,
+      "humidity": 68.32417578766108,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:22.3530000Z"
+    },
+    "payload": {
+      "temperature": 25.858897876345598,
+      "humidity": 66.37801977822033,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:23.4940000Z"
+    },
+    "payload": {
+      "temperature": 32.06757925878415,
+      "humidity": 66.52379875403767,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:24.6660000Z"
+    },
+    "payload": {
+      "temperature": 24.654120644101514,
+      "humidity": 75.35709401717247,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:25.8220000Z"
+    },
+    "payload": {
+      "temperature": 25.413596415445458,
+      "humidity": 60.36787508079281,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:26.9940000Z"
+    },
+    "payload": {
+      "temperature": 27.506767368033945,
+      "humidity": 60.57799417814335,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:28.1660000Z"
+    },
+    "payload": {
+      "temperature": 34.953603326090956,
+      "humidity": 64.85488299323967,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:29.3390000Z"
+    },
+    "payload": {
+      "temperature": 23.404283672518453,
+      "humidity": 75.32047121429984,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:30.4950000Z"
+    },
+    "payload": {
+      "temperature": 32.07828609091543,
+      "humidity": 74.99858511482567,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:31.6670000Z"
+    },
+    "payload": {
+      "temperature": 20.689601158931335,
+      "humidity": 65.5505090049034,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:32.8390000Z"
+    },
+    "payload": {
+      "temperature": 28.979358061171588,
+      "humidity": 72.63587297291343,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:33.9960000Z"
+    },
+    "payload": {
+      "temperature": 23.91294092785364,
+      "humidity": 74.82844212821666,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:35.1690000Z"
+    },
+    "payload": {
+      "temperature": 21.98257563924071,
+      "humidity": 66.60977512045542,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:36.3400000Z"
+    },
+    "payload": {
+      "temperature": 25.637890827359556,
+      "humidity": 71.27944561243294,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:37.5150000Z"
+    },
+    "payload": {
+      "temperature": 33.613755836768426,
+      "humidity": 79.69248536583011,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:38.6840000Z"
+    },
+    "payload": {
+      "temperature": 28.56877197363616,
+      "humidity": 66.05888286180472,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:39.8410000Z"
+    },
+    "payload": {
+      "temperature": 22.34885365975765,
+      "humidity": 62.9056442957963,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:41.0130000Z"
+    },
+    "payload": {
+      "temperature": 26.1292378907312,
+      "humidity": 64.64832264608386,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:42.1690000Z"
+    },
+    "payload": {
+      "temperature": 28.581028798270395,
+      "humidity": 65.48157385663009,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:43.3420000Z"
+    },
+    "payload": {
+      "temperature": 20.587658521875888,
+      "humidity": 74.51064121719801,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:44.5140000Z"
+    },
+    "payload": {
+      "temperature": 24.45097829658507,
+      "humidity": 77.57768634652622,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:45.6700000Z"
+    },
+    "payload": {
+      "temperature": 28.264758175214133,
+      "humidity": 65.61400599978927,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:46.8420000Z"
+    },
+    "payload": {
+      "temperature": 29.53267926035047,
+      "humidity": 73.03878705287984,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:48.0140000Z"
+    },
+    "payload": {
+      "temperature": 32.978030768474845,
+      "humidity": 77.66033452205349,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:49.1860000Z"
+    },
+    "payload": {
+      "temperature": 28.162351807264393,
+      "humidity": 74.9383425198475,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:50.3420000Z"
+    },
+    "payload": {
+      "temperature": 27.246664028639884,
+      "humidity": 71.64316337506094,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:51.5140000Z"
+    },
+    "payload": {
+      "temperature": 21.25268635174418,
+      "humidity": 78.67205832299541,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:52.6710000Z"
+    },
+    "payload": {
+      "temperature": 20.914934606053233,
+      "humidity": 67.31812126027371,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:53.8430000Z"
+    },
+    "payload": {
+      "temperature": 28.54518413715804,
+      "humidity": 77.81777633580114,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:54.9990000Z"
+    },
+    "payload": {
+      "temperature": 31.478244057974518,
+      "humidity": 74.46665862854059,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:56.1710000Z"
+    },
+    "payload": {
+      "temperature": 32.11999258906438,
+      "humidity": 60.744218408455026,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:57.3430000Z"
+    },
+    "payload": {
+      "temperature": 20.197724370946368,
+      "humidity": 72.63091462114967,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:58.4990000Z"
+    },
+    "payload": {
+      "temperature": 34.36198070633111,
+      "humidity": 62.4259978131245,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:16:59.6720000Z"
+    },
+    "payload": {
+      "temperature": 24.948724076258728,
+      "humidity": 64.9628179280151,
+      "pointInfo": "This is a critical message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:00.8280000Z"
+    },
+    "payload": {
+      "temperature": 21.32721199937572,
+      "humidity": 65.40125261887147,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:01.9850000Z"
+    },
+    "payload": {
+      "temperature": 22.513920638009285,
+      "humidity": 63.48258467940793,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:03.1720000Z"
+    },
+    "payload": {
+      "temperature": 26.34910588895297,
+      "humidity": 79.46771766638767,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:04.3440000Z"
+    },
+    "payload": {
+      "temperature": 22.58501926257595,
+      "humidity": 70.00638585452867,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:05.5160000Z"
+    },
+    "payload": {
+      "temperature": 26.522310368141287,
+      "humidity": 71.25654658126521,
+      "pointInfo": "This is a storage message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:06.6880000Z"
+    },
+    "payload": {
+      "temperature": 23.189297021820412,
+      "humidity": 76.21805278256478,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:07.8600000Z"
+    },
+    "payload": {
+      "temperature": 34.19173002592525,
+      "humidity": 75.24664150873834,
+      "pointInfo": "This is a normal message."
+    }
+  },
+  {
+    "headers": {
+      "cloudEvents_subject": "example-device",
+      "cloudEvents_type": "Telemetry",
+      "cloudEvents_time": "2026-11-11T23:17:09.0320000Z"
+    },
+    "payload": {
+      "temperature": 33.20634468178938,
+      "humidity": 72.73090946513423,
+      "pointInfo": "This is a critical message."
+    }
+  }
+]

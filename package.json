@@ -31,6 +31,7 @@
     "dps"
   ],
   "activationEvents": [
+    "workspaceContains:wot/samples/*",
     "workspaceContains:wot/schemas/*.json",
     "onStartupFinished",
     "onView:iotHubDevices",
@@ -82,6 +83,14 @@
   "contributes": {
     "jsonValidation": [
       {
+        "fileMatch": ["*.do-profile.json"],
+        "url": "./resources/wot/do-profile.schema.json"
+      },
+      {
+        "fileMatch": ["*.profile.json", "!*.do-profile.json"],
+        "url": "./resources/wot/telemetry-profile.schema.json"
+      },
+      {
         "fileMatch": ["*.tm.json"],
         "url": "./resources/wot/tm-json-schema-validation.json"
       }
@@ -114,6 +123,31 @@
       ]
     },
     "commands": [
+      {
+        "command": "azure-iot-toolkit.wot.importSamples",
+        "title": "%azure-iot-toolkit.wot.importSamples.title%",
+        "category": "WoT"
+      },
+      {
+        "command": "azure-iot-toolkit.wot.importProfile",
+        "title": "%azure-iot-toolkit.wot.importProfile.title%",
+        "category": "WoT"
+      },
+      {
+        "command": "azure-iot-toolkit.wot.generateProfile",
+        "title": "%azure-iot-toolkit.wot.generateProfile.title%",
+        "category": "WoT"
+      },
+      {
+        "command": "azure-iot-toolkit.wot.reviewTelemetry",
+        "title": "%azure-iot-toolkit.wot.reviewTelemetry.title%",
+        "category": "WoT"
+      },
+      {
+        "command": "azure-iot-toolkit.wot.createFolders",
+        "title": "%azure-iot-toolkit.wot.createFolders.title%",
+        "category": "WoT"
+      },
       {
         "command": "azure-iot-toolkit.wot.generateWithCopilot",
         "title": "%azure-iot-toolkit.wot.generateWithCopilot.title%",
@@ -747,6 +781,21 @@
       ],
       "explorer/context": [
         {
+          "command": "azure-iot-toolkit.wot.importSamples",
+          "when": "resourcePath in azure-iot-toolkit.wot.sampleFiles",
+          "group": "wot@0"
+        },
+        {
+          "command": "azure-iot-toolkit.wot.generateProfile",
+          "when": "resourceFilename =~ /\\.profile\\.json$/ && !(resourceFilename =~ /\\.do-profile\\.json$/)",
+          "group": "wot@1"
+        },
+        {
+          "command": "azure-iot-toolkit.wot.reviewTelemetry",
+          "when": "resourceFilename =~ /\\.profile\\.json$/ && !(resourceFilename =~ /\\.do-profile\\.json$/)",
+          "group": "wot@0"
+        },
+        {
           "command": "azure-iot-toolkit.wot.generateWithCopilot",
           "when": "resourcePath in azure-iot-toolkit.wot.schemaFiles && config.azure-iot-toolkit.wot.ai.enabled",
           "group": "wot@1"
@@ -822,6 +871,77 @@
       "type": "object",
       "title": "%azure-iot-toolkit.configuration.title%",
       "properties": {
+        "azure-iot-toolkit.wot.modelsFolder": {
+          "type": "string",
+          "default": "wot/models",
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.modelsFolder.description%"
+        },
+        "azure-iot-toolkit.wot.maxObservationsPerFile": {
+          "type": "integer",
+          "default": 1000,
+          "minimum": 1,
+          "maximum": 1000000,
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.maxObservationsPerFile.description%"
+        },
+        "azure-iot-toolkit.wot.relatedShapeThreshold": {
+          "type": "number",
+          "default": 0.8,
+          "minimum": 0,
+          "maximum": 1,
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.relatedShapeThreshold.description%"
+        },
+        "azure-iot-toolkit.wot.samplesFolder": {
+          "type": "string",
+          "default": "wot/samples",
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.samplesFolder.description%"
+        },
+        "azure-iot-toolkit.wot.promptOnNewSample": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.promptOnNewSample.description%"
+        },
+        "azure-iot-toolkit.wot.envelopeMapping": {
+          "type": "object",
+          "default": {},
+          "scope": "resource",
+          "additionalProperties": false,
+          "properties": {
+            "deviceIdHeaders": { "type": "array", "items": { "type": "string" } },
+            "timeHeaders": { "type": "array", "items": { "type": "string" } },
+            "messageTypeHeaders": { "type": "array", "items": { "type": "string" } },
+            "envelopeHeaders": { "type": "array", "items": { "type": "string" } },
+            "envelopePrefixes": { "type": "array", "items": { "type": "string" } },
+            "acceptedMessageTypes": { "type": "array", "items": { "type": "string" } }
+          },
+          "description": "%azure-iot-toolkit.wot.envelopeMapping.description%"
+        },
+        "azure-iot-toolkit.wot.profilesFolder": {
+          "type": "string",
+          "default": "wot/profiles",
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.profilesFolder.description%"
+        },
+        "azure-iot-toolkit.wot.maxSampleMessages": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 1,
+          "maximum": 1000000,
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.maxSampleMessages.description%"
+        },
+        "azure-iot-toolkit.wot.groupSimilarityThreshold": {
+          "type": "number",
+          "default": 0.8,
+          "minimum": 0,
+          "maximum": 1,
+          "scope": "resource",
+          "description": "%azure-iot-toolkit.wot.groupSimilarityThreshold.description%"
+        },
         "azure-iot-toolkit.wot.ai.enabled": {
           "type": "boolean",
           "default": true,

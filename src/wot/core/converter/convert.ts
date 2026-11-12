@@ -35,6 +35,7 @@ export interface FieldMapping {
 }
 
 export interface Conversion {
+    sourceKind?: "profile";
     model: JsonObject;
     report: ConversionReport;
     mappings: FieldMapping[];

@@ -122,6 +122,69 @@ export function checkAiOutput(model: JsonObject, conversion: Conversion, validat
         }
     }
     checkForbidden(model, "");
+    function profileRules(actual: unknown, baseline: unknown, pointer: string, container = false, fieldName = ""): void {
+            if (!isObject(actual)) {
+                return;
+            }
+            const expected = isObject(baseline) ? baseline : {};
+            if (container) {
+                for (const [name, value] of Object.entries(actual)) {
+                    if (!Object.prototype.hasOwnProperty.call(expected, name)) {
+                        issues.push({ pointer: `${pointer}/${pointerSegment(name)}`, message: "Do not add fields outside the reviewed baseline." });
+                    }
+                    profileRules(value, expected[name], `${pointer}/${pointerSegment(name)}`, false, name);
+                }
+                return;
+            }
+            if (Object.prototype.hasOwnProperty.call(actual, "enum") && JSON.stringify(actual.enum) !== JSON.stringify(expected.enum)) {
+                issues.push({ pointer: `${pointer}/enum`, message: "Only confirmed baseline enum values are allowed." });
+            }
+            if (Object.prototype.hasOwnProperty.call(expected, "enum") && JSON.stringify(actual.enum) !== JSON.stringify(expected.enum)) {
+                issues.push({ pointer: `${pointer}/enum`, message: "Preserve the confirmed baseline enum." });
+            }
+            if (expected.format !== undefined && actual.format !== expected.format) {
+                issues.push({ pointer: `${pointer}/format`, message: "Preserve the reviewed format." });
+            }
+            if (expected.readOnly === true && actual.readOnly !== true) {
+                issues.push({ pointer: `${pointer}/readOnly`, message: "Telemetry properties must remain read-only." });
+            }
+            if (expected.observable === true && actual.observable !== true) {
+                issues.push({ pointer: `${pointer}/observable`, message: "Measurements must remain observable." });
+            }
+            for (const bound of ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"]) {
+                if (actual[bound] !== undefined) {
+                    const name = fieldName.toLowerCase();
+                    const unit = typeof actual.unit === "string" ? actual.unit.toLowerCase() : "";
+                    const domains: { [name: string]: { minimum?: number; maximum?: number } } = {
+                        latitude: { minimum: -90, maximum: 90 }, longitude: { minimum: -180, maximum: 180 },
+                        humidity: ["%", "percent"].includes(unit) ? { minimum: 0, maximum: 100 } : {},
+                        temperature: ["celsius", "cel", "degc", "\u00b0c"].includes(unit) ? { minimum: -273.15 } :
+                            ["kelvin", "k"].includes(unit) ? { minimum: 0 } : {},
+                    };
+                    const independent = domains[name]?.[bound];
+                    if (independent === undefined || actual[bound] !== independent ||
+                        typeof actual.description !== "string" || !actual.description.trim()) {
+                        issues.push({ pointer: `${pointer}/${bound}`,
+                            message: "Only verified physical/domain bounds (temperature absolute zero, percentage humidity, latitude/longitude) are supported; " +
+                                "omit sample-based or unverified bounds." });
+                    }
+                }
+            }
+            for (const [key, child] of Object.entries(actual)) {
+                if (Array.isArray(child)) {
+                    const old = Array.isArray(expected[key]) ? expected[key] : [];
+                    child.forEach((value, index) => profileRules(value, old[index], `${pointer}/${key}/${index}`, false, fieldName));
+                } else if (isObject(child)) {
+                    profileRules(child, expected[key], `${pointer}/${pointerSegment(key)}`, ["properties", "events"].includes(key), fieldName);
+                }
+            }
+        }
+    if (conversion.sourceKind === "profile") {
+        if (model.title !== conversion.model.title) {
+            issues.push({ pointer: "/title", message: "Preserve the reviewed device-type name." });
+        }
+        profileRules(model, conversion.model, "");
+    }
     for (const field of conversion.fields) {
         const mapping = conversion.mappings.find((item) => item.field === field);
         const names = [...new Set([field, mapping?.name].filter((name): name is string => !!name))];

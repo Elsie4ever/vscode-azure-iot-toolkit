@@ -1,0 +1,684 @@
+{
+  "overview": [
+    {
+      "EventKind": "lifecycle",
+      "Observations": 360,
+      "Entities": 6,
+      "TypedEntities": 2,
+      "UntypedEntities": 4,
+      "EntityTypeIds": [
+        "urn:example:ThermoProX200"
+      ]
+    },
+    {
+      "EventKind": "measurement",
+      "Observations": 563,
+      "Entities": 9,
+      "TypedEntities": 0,
+      "UntypedEntities": 9,
+      "EntityTypeIds": []
+    }
+  ],
+  "fieldReport": [
+    {
+      "Source": "measurement",
+      "Path": "arcVoltage",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 1,
+      "EntityCoveragePct": 11.1,
+      "ObservationCount": 80,
+      "ObservationCoveragePct": 14.2,
+      "DistinctValues": 80,
+      "MinValue": 20.06843521608971,
+      "MaxValue": 24.982589513529092,
+      "SampleValues": [
+        "21.292409115703776",
+        "22.414825668092817",
+        "22.243307715980336",
+        "20.931940213777125",
+        "21.47914005094208"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "batteryVoltage",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 5,
+      "EntityCoveragePct": 55.6,
+      "ObservationCount": 320,
+      "ObservationCoveragePct": 56.8,
+      "DistinctValues": 320,
+      "MinValue": 3.0029849058482796,
+      "MaxValue": 3.9985106305684894,
+      "SampleValues": [
+        "3.2662758186925203",
+        "3.5618963902816176",
+        "3.586774598574266",
+        "3.343946104403585",
+        "3.5560273530427366"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "co2Level",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 5,
+      "EntityCoveragePct": 55.6,
+      "ObservationCount": 320,
+      "ObservationCoveragePct": 56.8,
+      "DistinctValues": 320,
+      "MinValue": 303.46908532083035,
+      "MaxValue": 798.112398898229,
+      "SampleValues": [
+        "402.2739935433492",
+        "686.1875787843019",
+        "495.6626238534227",
+        "453.77772646024823",
+        "698.5806022537872"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "humidity",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 5,
+      "EntityCoveragePct": 55.6,
+      "ObservationCount": 320,
+      "ObservationCoveragePct": 56.8,
+      "DistinctValues": 320,
+      "MinValue": 40.13131004292518,
+      "MaxValue": 69.97042384697124,
+      "SampleValues": [
+        "55.56611589156091",
+        "52.45736536802724",
+        "48.43424680177122",
+        "56.3991121458821",
+        "61.20912382379174"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "isOnline",
+      "ObservedType": "boolean",
+      "IntegerOnly": false,
+      "EntityCount": 4,
+      "EntityCoveragePct": 44.4,
+      "ObservationCount": 243,
+      "ObservationCoveragePct": 43.2,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "true"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "msgCount",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 5,
+      "EntityCoveragePct": 55.6,
+      "ObservationCount": 320,
+      "ObservationCoveragePct": 56.8,
+      "DistinctValues": 64,
+      "MinValue": 0.0,
+      "MaxValue": 63.0,
+      "SampleValues": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "operatingMode",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 4,
+      "EntityCoveragePct": 44.4,
+      "ObservationCount": 243,
+      "ObservationCoveragePct": 43.2,
+      "DistinctValues": 2,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "idle",
+        "weld"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "pressure",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 5,
+      "EntityCoveragePct": 55.6,
+      "ObservationCount": 320,
+      "ObservationCoveragePct": 56.8,
+      "DistinctValues": 320,
+      "MinValue": 1000.0035590794869,
+      "MaxValue": 1009.9860590090975,
+      "SampleValues": [
+        "1004.7427345952019",
+        "1009.9521985300817",
+        "1008.9400720968843",
+        "1009.7634046222083",
+        "1009.9000094318762"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "temperature",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 9,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 563,
+      "ObservationCoveragePct": 100.0,
+      "DistinctValues": 563,
+      "MinValue": 20.020462435204536,
+      "MaxValue": 89.91343404399231,
+      "SampleValues": [
+        "21.583198106382042",
+        "29.931771401315928",
+        "28.251014824490994",
+        "22.247598026879132",
+        "21.25500350492075"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "weldCurrent",
+      "ObservedType": "number | string",
+      "IntegerOnly": false,
+      "EntityCount": 4,
+      "EntityCoveragePct": 44.4,
+      "ObservationCount": 243,
+      "ObservationCoveragePct": 43.2,
+      "DistinctValues": 228,
+      "MinValue": 100.42087233159691,
+      "MaxValue": 129.69453944126144,
+      "SampleValues": [
+        "109.24038565717638",
+        "112.90943895000964",
+        "111.82777402922511",
+        "127.72889513056725",
+        "124.34802834875882"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "assetTag",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "EXAMPLE-ASSET"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "customerName",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "Example customer"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "firmwareVersion",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "1.0.0"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "installYear",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": 2025.0,
+      "MaxValue": 2025.0,
+      "SampleValues": [
+        "2025"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "isOnline",
+      "ObservedType": "boolean",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "true"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "lastCalibrated",
+      "ObservedType": "datetime",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "2026-10-01T00:00:00.0000000Z"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "lastKnownStatus",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 2,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "warning",
+        "normal"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "lastKnownTemperature",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 180,
+      "MinValue": 20.190847490448505,
+      "MaxValue": 29.96494343271479,
+      "SampleValues": [
+        "22.523451747838408",
+        "25.772811982315034",
+        "23.756601971108466",
+        "24.47281285887584",
+        "28.738137057516724"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "lastReportedAt",
+      "ObservedType": "datetime",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 30,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "2026-11-12T00:00:00.0000000Z",
+        "2026-11-12T00:00:08.0000000Z",
+        "2026-11-12T00:00:16.0000000Z",
+        "2026-11-12T00:00:24.0000000Z",
+        "2026-11-12T00:00:32.0000000Z"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "location",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 3,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "plant",
+        "warehouse",
+        "office"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "maintenanceSchedule/intervalDays",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": 30.0,
+      "MaxValue": 30.0,
+      "SampleValues": [
+        "30"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "maintenanceSchedule/lastServiceDate",
+      "ObservedType": "datetime",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "2026-10-01T00:00:00.0000000Z"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "powerModule/batteryHealth",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 3,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "fair",
+        "good",
+        "replace"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "powerModule/chargeCycles",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 30,
+      "MinValue": 5501.0,
+      "MaxValue": 5559.0,
+      "SampleValues": [
+        "5501",
+        "5503",
+        "5505",
+        "5507",
+        "5509"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "powerModule/powerSource",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "mains"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "serialNumber",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "EXAMPLE-SERIAL"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "tags",
+      "ObservedType": "array",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "[\"example\",\"synthetic\"]"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "thermostat/ecoMode",
+      "ObservedType": "boolean",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 2,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "thermostat/scheduleEnabled",
+      "ObservedType": "boolean",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "true"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "thermostat/setpoint",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 180,
+      "MinValue": 20.033965729176998,
+      "MaxValue": 23.997248727828264,
+      "SampleValues": [
+        "20.352500181645155",
+        "20.890217063948512",
+        "20.10265561938286",
+        "20.473840015009046",
+        "23.97853710129857"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "totalMessagesSent",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 30,
+      "MinValue": 0.0,
+      "MaxValue": 58.0,
+      "SampleValues": [
+        "0",
+        "2",
+        "4",
+        "6",
+        "8"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "warrantyExpiry",
+      "ObservedType": "datetime",
+      "IntegerOnly": false,
+      "EntityCount": 6,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 180,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "2028-01-01T00:00:00.0000000Z"
+      ]
+    }
+  ],
+  "entityShapes": [
+    {
+      "Shape": "reported:assetTag:string|reported:customerName:string|reported:firmwareVersion:string|reported:installYear:number|reported:isOnline:boolean|reported:lastCalibrated:datetime|reported:lastKnownStatus:string|reported:lastKnownTemperature:number|reported:lastReportedAt:datetime|reported:location:string|reported:maintenanceSchedule/intervalDays:number|reported:maintenanceSchedule/lastServiceDate:datetime|reported:powerModule/batteryHealth:string|reported:powerModule/chargeCycles:number|reported:powerModule/powerSource:string|reported:serialNumber:string|reported:tags:array|reported:thermostat/ecoMode:boolean|reported:thermostat/scheduleEnabled:boolean|reported:thermostat/setpoint:number|reported:totalMessagesSent:number|reported:warrantyExpiry:datetime",
+      "EntityCount": 6,
+      "UntypedEntityCount": 4,
+      "ObservationCount": 360,
+      "ExistingEntityTypeIds": [
+        "urn:example:ThermoProX200"
+      ],
+      "SampleUntypedEntities": [
+        "urn:example:device:thermopro-3",
+        "urn:example:device:thermopro-4",
+        "urn:example:device:thermopro-5",
+        "urn:example:device:thermopro-6"
+      ],
+      "SampleTypedEntities": [
+        "urn:example:device:thermopro-1",
+        "urn:example:device:thermopro-2"
+      ],
+      "FieldCount": 22
+    },
+    {
+      "Shape": "measurement:batteryVoltage:number|measurement:co2Level:number|measurement:humidity:number|measurement:msgCount:number|measurement:pressure:number|measurement:temperature:number",
+      "EntityCount": 5,
+      "UntypedEntityCount": 5,
+      "ObservationCount": 320,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "urn:example:device:air-1",
+        "urn:example:device:air-2",
+        "urn:example:device:air-3",
+        "urn:example:device:air-4",
+        "urn:example:device:air-5"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 6
+    },
+    {
+      "Shape": "measurement:isOnline:boolean|measurement:operatingMode:string|measurement:temperature:number|measurement:weldCurrent:number",
+      "EntityCount": 2,
+      "UntypedEntityCount": 2,
+      "ObservationCount": 83,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "urn:example:device:welding-1",
+        "urn:example:device:welding-3"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 4
+    },
+    {
+      "Shape": "measurement:isOnline:boolean|measurement:operatingMode:string|measurement:temperature:number|measurement:weldCurrent:number+string",
+      "EntityCount": 1,
+      "UntypedEntityCount": 1,
+      "ObservationCount": 80,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "urn:example:device:welding-2"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 4
+    },
+    {
+      "Shape": "measurement:arcVoltage:number|measurement:isOnline:boolean|measurement:operatingMode:string|measurement:temperature:number|measurement:weldCurrent:number",
+      "EntityCount": 1,
+      "UntypedEntityCount": 1,
+      "ObservationCount": 80,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "urn:example:device:welding-4"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 5
+    }
+  ],
+  "components": [
+    {
+      "Source": "reported",
+      "Component": "powerModule",
+      "EntityCount": 6,
+      "ObservationCount": 180
+    },
+    {
+      "Source": "reported",
+      "Component": "thermostat",
+      "EntityCount": 6,
+      "ObservationCount": 180
+    }
+  ]
+}

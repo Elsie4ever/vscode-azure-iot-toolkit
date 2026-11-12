@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:azure-iot-toolkit:wot:do-profile:1",
+  "title": "DO Observation profile",
+  "description": "Four KQL-compatible result tables. Local evidence may contain entity IDs and sampled values; do not share without review. Profile-only imports do not establish complete device membership.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["overview", "fieldReport", "entityShapes", "components"],
+  "properties": {
+    "overview": { "type": "array", "items": { "$ref": "#/definitions/overview" } },
+    "fieldReport": { "type": "array", "items": { "$ref": "#/definitions/field" } },
+    "entityShapes": { "type": "array", "items": { "$ref": "#/definitions/shape" } },
+    "components": { "type": "array", "items": { "$ref": "#/definitions/component" } },
+    "local": {
+      "type": "object",
+      "required": ["version", "origin", "membershipComplete", "files", "warnings", "entities", "relatedShapes", "fields", "componentMode"],
+      "properties": {
+        "version": { "const": 1 }, "origin": { "enum": ["samples", "kusto"] },
+        "membershipComplete": { "type": "boolean" }, "componentMode": { "const": "nested" },
+        "files": { "type": "array", "items": { "$ref": "#/definitions/localFile" } },
+        "warnings": { "$ref": "#/definitions/strings" },
+        "entities": { "type": "array", "items": { "type": "object", "required": ["id", "typeIds", "observations", "shape"],
+          "properties": { "id": { "type": "string" }, "typeIds": { "$ref": "#/definitions/strings" }, "observations": { "$ref": "#/definitions/count" }, "shape": { "type": "string" } } } },
+        "relatedShapes": { "type": "array", "items": { "type": "object", "required": ["left", "right", "overlap"],
+          "properties": { "left": { "type": "string" }, "right": { "type": "string" },
+            "overlap": { "type": "number", "minimum": 0, "maximum": 1 } } } },
+        "fields": { "type": "array", "items": { "$ref": "#/definitions/localField" } },
+        "timeRange": { "type": "object", "required": ["start", "end"], "properties": { "start": { "type": "string" }, "end": { "type": "string" } } }
+      }
+    }
+  },
+  "definitions": {
+    "localFile": {
+      "type": "object", "required": ["name", "records", "observations", "skipped", "truncated"],
+      "properties": {
+        "name": { "type": "string" }, "records": { "$ref": "#/definitions/count" },
+        "observations": { "$ref": "#/definitions/count" }, "skipped": { "$ref": "#/definitions/count" },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "localField": {
+      "type": "object",
+      "required": ["Source", "Path", "types", "constant", "monotonicEntities", "counterCandidate", "enumCandidate", "omittedSampleValues"],
+      "properties": {
+        "Source": { "type": "string" }, "Path": { "type": "string" },
+        "types": { "type": "object", "additionalProperties": { "$ref": "#/definitions/count" } },
+        "constant": { "type": "boolean" }, "format": { "enum": ["date", "date-time", "uuid", "uri"] },
+        "monotonicEntities": { "$ref": "#/definitions/count" },
+        "counterCandidate": { "type": "boolean" }, "enumCandidate": { "type": "boolean" },
+        "trueRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "omittedSampleValues": { "$ref": "#/definitions/count" }
+      }
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "percentage": { "type": "number", "minimum": 0, "maximum": 100 },
+    "strings": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "overview": {
+      "type": "object", "required": ["EventKind", "Observations", "Entities", "TypedEntities", "UntypedEntities", "EntityTypeIds"],
+      "properties": {
+        "EventKind": { "type": "string", "minLength": 1 }, "Observations": { "$ref": "#/definitions/count" },
+        "Entities": { "$ref": "#/definitions/count" }, "TypedEntities": { "$ref": "#/definitions/count" },
+        "UntypedEntities": { "$ref": "#/definitions/count" }, "EntityTypeIds": { "$ref": "#/definitions/strings" }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["Source", "Path", "ObservedType", "IntegerOnly", "EntityCount", "EntityCoveragePct", "ObservationCount", "ObservationCoveragePct", "DistinctValues", "MinValue", "MaxValue", "SampleValues"],
+      "properties": {
+        "Source": { "type": "string", "minLength": 1 }, "Path": { "type": "string", "minLength": 1 },
+        "ObservedType": { "type": "string", "pattern": "^(number|string|boolean|null|array|object|datetime)( \\| (number|string|boolean|null|array|object|datetime))*$" },
+        "IntegerOnly": { "type": "boolean" }, "EntityCount": { "$ref": "#/definitions/count" },
+        "EntityCoveragePct": { "$ref": "#/definitions/percentage" }, "ObservationCount": { "$ref": "#/definitions/count" },
+        "ObservationCoveragePct": { "$ref": "#/definitions/percentage" }, "DistinctValues": { "$ref": "#/definitions/count" },
+        "MinValue": { "type": ["number", "null"] }, "MaxValue": { "type": ["number", "null"] },
+        "SampleValues": { "allOf": [{ "$ref": "#/definitions/strings" }], "maxItems": 5 }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "required": ["Shape", "EntityCount", "UntypedEntityCount", "ObservationCount", "ExistingEntityTypeIds", "SampleUntypedEntities", "SampleTypedEntities", "FieldCount"],
+      "properties": {
+        "Shape": { "type": "string", "minLength": 1 }, "EntityCount": { "$ref": "#/definitions/count" },
+        "UntypedEntityCount": { "$ref": "#/definitions/count" }, "ObservationCount": { "$ref": "#/definitions/count" },
+        "ExistingEntityTypeIds": { "$ref": "#/definitions/strings" },
+        "SampleUntypedEntities": { "allOf": [{ "$ref": "#/definitions/strings" }], "maxItems": 5 },
+        "SampleTypedEntities": { "allOf": [{ "$ref": "#/definitions/strings" }], "maxItems": 5 },
+        "FieldCount": { "$ref": "#/definitions/count" }
+      }
+    },
+    "component": {
+      "type": "object", "required": ["Source", "Component", "EntityCount", "ObservationCount"],
+      "properties": { "Source": { "type": "string", "minLength": 1 }, "Component": { "type": "string", "minLength": 1 },
+        "EntityCount": { "$ref": "#/definitions/count" }, "ObservationCount": { "$ref": "#/definitions/count" } }
+    }
+  }
+}

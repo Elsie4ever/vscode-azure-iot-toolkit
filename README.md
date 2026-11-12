@@ -187,6 +187,192 @@ This project collects usage data and sends it to Microsoft to help improve our p
 If you don’t wish to send usage data to Microsoft, you can set the `telemetry.enableTelemetry` setting to `false`. Learn more in our [FAQ](https://code.visualstudio.com/docs/supporting/faq#_how-to-disable-telemetry-reporting).
 # WoT Thing Model authoring (prototype)
 
+## DO Observation workflow (P0-P2 checkpoint)
+
+The current prototype imports and profiles **Digital Operations Observations**.
+It does not connect to IoT Hub, ADR, DPS, AIO or Eventhouse to acquire data.
+
+1. Run **WoT: Create Folders**.
+2. Export selected rows from the Eventhouse table written by the Fabric accelerator.
+   Run **WoT: Import Samples**, selecting JSON arrays or JSONL/NDJSON files.
+   Supported records are Eventhouse `{ data, headers, user_headers }` rows,
+   bare DO Observations, or raw IoT Hub `{ headers, payload }` telemetry envelopes
+   as a fallback. Every observation must identify its device.
+   Files outside the workspace are allowed; choose the receiving workspace folder.
+3. Alternatively, run **WoT: Import Profile**. Select a combined JSON object with
+   `overview`, `fieldReport`, `entityShapes`, `components`, Kusto REST `Tables`
+   JSON, or four CSV/JSON result files. Include empty tables; name a separate
+   empty JSON table file after its table (for example `components.json`).
+4. Review the saved `*.do-profile.json` document: four shared tables, local evidence
+   and warnings. Saving uses numbered copies rather than overwriting prior profiles.
+   JSON validation works offline; incorrect table values receive editor diagnostics.
+
+Local profiling unions all observed reported/desired twin patches **per device**
+before grouping identical shapes. Related shapes are hints, **never auto-merged**.
+Typed devices remain evidence; they are not treated as untyped assignment targets.
+Components are identified from `__t: "c"` markers; nested objects are the agreed
+default for later model generation, pending Fabric submodel interoperability checks.
+Headers, Eventstream columns and `$` twin metadata are excluded from data fields.
+Device identities and sampled values remain in the local profile: do not commit
+customer samples or profiles, and review them before sharing.
+
+Resource-scoped settings:
+- `azure-iot-toolkit.wot.maxObservationsPerFile`: **1000** input records per file.
+  Truncation is flagged and marks membership incomplete.
+- `azure-iot-toolkit.wot.relatedShapeThreshold`: **0.8** minimum related-shape overlap.
+- `azure-iot-toolkit.wot.samplesFolder` / `.profilesFolder` / `.modelsFolder`:
+  output locations. Explicit `.modelsFolder` overrides the older `.modelFolder` alias.
+
+Fewer than 100 observations is flagged. Profile-only imports have sampled device
+IDs, **not complete membership**; complete assignment export will require additional
+membership input. Each imported table file is limited to 20 MiB; local streaming
+also has explicit total-record, field, device, cardinality and shape limits.
+
+**Paused at P2 for profile review.** DO decisions, model generation, suggestion
+ledgers, patch-aware conformance and immutable model/assignment export are not
+implemented in this workflow yet. No Copilot request is made by either import command.
+See [checkpoint findings](docs/wot-poc-findings.md) for verified evidence and open questions.
+
+## Legacy telemetry-first workflow (M1-M4)
+
+The following describes the earlier profile prototype, retained for compatibility.
+Its `*.profile.json` format and auto-grouping semantics are **not** the DO contract.
+Do not use the legacy review/generation commands for DO imports.
+
+Run **WoT: Create Folders** to create `wot/samples`, `wot/profiles`, and
+`wot/models`. The `azure-iot-toolkit.wot.samplesFolder`, `.profilesFolder`, and
+`.modelFolder` settings resolve per workspace folder. The command offers to
+add the samples folder to that root's `.gitignore`, but does so only with
+explicit consent. Existing README and ignore entries are preserved.
+Samples and profiles may contain customer data; review before sharing or committing.
+Default sample folders activate via `workspaceContains:wot/samples/*`.
+The existing JSON Schema commands remain available during this transition.
+### Using telemetry samples
+
+1. Put a JSON/JSONL export in the samples folder, then right-click it (or the
+   samples folder) and run **WoT: Review Telemetry and Generate Thing Models** from the palette.
+   The command palette also accepts the active sample/profile, or opens a picker
+   when no suitable file is active. Samples outside the workspace can be selected;
+   choose the workspace that should receive the profiles and models.
+2. Local profiling shows cancellable progress, then opens **Review telemetry**.
+   Review counts, warnings, device types, types/presence/ranges and field suggestions.
+   Rename groups; expand **Manage devices** to merge, split or move devices.
+   Choose included fields, categories, confirmed enums, shared flags and notes.
+3. **Save summary** writes to the configured profiles folder. Existing profiles
+   require confirmation before replacing their contents, including unsaved edits.
+   Right-click a saved profile and use the review command to reopen it. Closing
+   a panel without saving discards its pending changes.
+4. Choose **Generate without Copilot** or **Generate with Copilot** in the panel.
+   Both save the reviewed profile first. A saved profile also has a
+   **WoT: Generate Thing Models from Profile** context-menu/palette command.
+   One self-contained model is written per non-empty group; shared fields are
+   duplicated rather than referenced through a base model. The first model opens.
+   Existing models offer **Overwrite**, **Keep both**, or cancellation.
+
+New sample files offer **Review**, **Not now**, and **Don't ask again**, once per
+file. The last choice disables `azure-iot-toolkit.wot.promptOnNewSample` for that
+workspace root. Existing samples are not prompted just by opening the workspace.
+No generation runs without an explicit user action.
+
+**Re-profile samples (keep decisions)** retains group membership, names and
+decisions for surviving devices/fields. Newly observed devices join new suggested
+groups. Changed enum values require fresh confirmation. Manually regrouped
+summaries may have conservative lower-bound cardinalities and top-value counts,
+which are reported in the profile warnings.
+
+Generation preserves nested schemas, read-only properties, observable measurements
+and selected event data. Nested event fields become separate event affordances
+named from their dotted paths. No writable settings or observed numeric bounds
+are inferred. Empty groups are skipped; a counter-only export asks you to return
+to review without calling Copilot.
+
+Copilot receives included field summaries and the baseline only: no device-ID
+lists, raw messages, transport headers or non-enum string samples. Confirmed enums
+and user notes are intentionally included, so check those for sensitive content.
+AI output is validated with up to two repair retries, including type preservation,
+coverage, read-only/observable decisions, confirmed enums and formats. Physical
+bounds are accepted only for verified domains: temperature absolute zero with
+explicit Celsius/Kelvin units, relative humidity in percent, and latitude/longitude.
+Other unverified bounds are flagged rather than copied from observed extrema.
+Retry exhaustion still opens the best attempt with diagnostics and a report.
+Unavailable/disabled Copilot is explained before local baselines are generated.
+Copilot generation is not available in untrusted workspaces.
+
+### Local telemetry profiling (M2)
+
+The local profiler accepts a JSON array or JSON Lines containing envelopes
+(`headers` with string values plus an object `payload`) or bare object payloads.
+It streams records without loading the complete file into memory. Developers
+can also run the CLI from the repository root after compilation:
+
+```powershell
+npm run compile
+node scripts\profile-wot-telemetry.js test\wot\fixtures\counter-telemetry.json wot\profiles\counter.profile.json
+node scripts\generate-wot-telemetry-fixture.js wot\samples\synthetic.jsonl 42
+node scripts\profile-wot-telemetry.js wot\samples\synthetic.jsonl wot\profiles\synthetic.profile.json
+```
+
+Create the folders first. The scripts refuse to overwrite existing files.
+The optional third profiler argument overrides the 10,000-record default limit.
+The CLI uses core defaults, not VS Code workspace settings. VS Code resource
+settings `azure-iot-toolkit.wot.maxSampleMessages`, `.groupSimilarityThreshold`
+and `.envelopeMapping` are used by the review command.
+The similarity threshold defaults to `0.8`; complete-link grouping prevents a
+chain of similar devices merging dissimilar endpoints.
+
+Default envelope mapping uses `cloudEvents_subject` for device identity, with
+`iothub-connection-device-id` and `deviceId` fallbacks; time uses
+`cloudEvents_time` or `iothub-enqueuedtime`. Only `cloudEvents_type: Telemetry`
+is accepted when a type is supplied; records without a type are accepted.
+CloudEvents standard headers, authentication headers, all `iothub-*` values,
+and configured lookup headers are excluded. Remaining application properties
+retain their original names, are profiled separately, and are excluded by default.
+An envelope override replaces each supplied list, for example:
+
+```json
+"azure-iot-toolkit.wot.envelopeMapping": {
+  "deviceIdHeaders": ["custom-device-id"],
+  "acceptedMessageTypes": ["Telemetry", "CustomTelemetry"]
+}
+```
+
+An empty `acceptedMessageTypes` list accepts every message type. Numeric or
+boolean header strings are inferred conservatively; leading-zero and unsafe
+integer strings remain strings. Missing device IDs stay in one separate
+unidentified group, never mixed with known devices.
+
+Versioned `*.profile.json` files have an offline JSON Schema. They preserve
+per-device, overall and suggested-group summaries plus editable `include`,
+`category`, `enumConfirmed`, `shared` and `notes` decisions. The JSON editor
+offers validation and IntelliSense. Use the review command on a saved profile to
+edit these decisions in the panel, or generate directly from the profile.
+
+Statistics and safety limits:
+
+- Presence uses accepted messages and identified devices in the relevant
+  scope as denominators. Missing device identities are not counted as devices.
+  `/0` represents every array item; observations count items while message
+  presence counts each message only once.
+- Numeric extrema describe the sample, **not device/schema bounds**.
+  Integer/number mixtures are compatible; genuinely different types are flagged.
+  Constant, enum and rare-event flags are suggestions. Enums require explicit
+  confirmation; writable settings are never inferred from observations.
+- Each field retains at most 64 distinct primitive values and 8 displayed string
+  values. Strings longer than 256 characters are not retained. Capped distinct
+  counts are lower bounds; top values are not guaranteed global heavy hitters,
+  and group counts may be lower bounds when device summaries were capped.
+- Defaults bound processing to 10,000 records, 1,048,576 characters per record,
+  1,024 device streams (including the unknown bucket), 4,096 paths, 50,000
+  field/device pairs, 32 nesting levels and 128 distinct device field sets.
+  Exceeding structural limits fails explicitly; the message cap produces a
+  truncation warning. One lookahead record determines whether input was truncated.
+
+Profiling makes no AI calls and sends no sample content over the network.
+Profiles still contain device IDs and observed values: keep them local and
+review carefully before sharing. Shared fields are candidates for review;
+the planned generator will duplicate them into self-contained models, rather
+than creating external base-model references.
+
 Requires VS Code 1.90 or later. Run **WoT: Create Schema Folder** to create
 `wot/schemas` and `wot/models` in the selected workspace folder. These paths
 can be changed per workspace folder with `azure-iot-toolkit.wot.schemaFolder`
@@ -249,8 +435,8 @@ entries. **Don't ask again** disables
 `azure-iot-toolkit.wot.promptOnNewSchema` for that workspace folder. **Not now**
 or dismissing the prompt suppresses repeat prompts for that file.
 No generation runs automatically, and telemetry never includes schema/model
-content. Device-type grouping, templates, composition, and reference resolution
-are deferred beyond this first end-to-end prototype (M1–M3).
+content. Templates, composition, reference resolution and live hub capture remain
+deferred beyond the M4 checkpoint.
 
 The default schema folder has a narrow `workspaceContains:wot/schemas/*.json`
 activation event. Custom schema folders rely on another activation trigger

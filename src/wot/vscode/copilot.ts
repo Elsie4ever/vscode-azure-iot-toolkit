@@ -36,7 +36,7 @@ export async function selectCopilot(token: vscode.CancellationToken): Promise<La
     };
 }
 
-function publishIssues(collection: vscode.DiagnosticCollection, document: vscode.TextDocument, issues: ValidationIssue[]): void {
+export function publishIssues(collection: vscode.DiagnosticCollection, document: vscode.TextDocument, issues: ValidationIssue[]): void {
     const tree = parseTree(document.getText());
     collection.set(document.uri, issues.map((issue) => {
         const diagnostic = new vscode.Diagnostic(rangeForPointer(document, tree, issue.pointer),

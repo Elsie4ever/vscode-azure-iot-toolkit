@@ -4,13 +4,20 @@
 import * as assert from "assert";
 import { readFileSync } from "fs";
 import * as path from "path";
-import { hasWotContext, isJsonSchema, isThingModel, wotContext } from "../../src/wot/core/detect";
+import { hasWotContext, isJsonSchema, isTelemetrySample, isThingModel, wotContext } from "../../src/wot/core/detect";
 import { createModelValidator } from "../../src/wot/core/validate";
 
 export const validateModel = createModelValidator(JSON.parse(readFileSync(
     path.resolve(__dirname, "../../../resources/wot/tm-json-schema-validation.json"), "utf8")));
 
 suite("WoT foundation", () => {
+    test("detects envelopes and bare payload samples without accepting schemas or models", () => {
+        assert.ok(isTelemetrySample([{ headers: {}, payload: { msg_id: 1 } }]));
+        assert.ok(isTelemetrySample([{ temperature: 23 }]));
+        assert.ok(!isTelemetrySample([]));
+        assert.ok(!isTelemetrySample([{ type: "object", properties: {} }]));
+        assert.ok(!isTelemetrySample([{ "@context": wotContext, "@type": "tm:ThingModel" }]));
+    });
     test("detects string and array contexts and types, not TDs", () => {
         assert.ok(isThingModel({ "@context": wotContext, "@type": "tm:ThingModel" }));
         assert.ok(isThingModel({ "@context": [wotContext, {}], "@type": ["tm:ThingModel", "Sensor"] }));

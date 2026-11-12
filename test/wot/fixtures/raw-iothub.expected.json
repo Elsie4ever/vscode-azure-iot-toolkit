@@ -1,0 +1,87 @@
+{
+  "overview": [
+    {
+      "EventKind": "measurement",
+      "Observations": 42,
+      "Entities": 1,
+      "TypedEntities": 0,
+      "UntypedEntities": 1,
+      "EntityTypeIds": []
+    }
+  ],
+  "fieldReport": [
+    {
+      "Source": "measurement",
+      "Path": "humidity",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100,
+      "ObservationCount": 42,
+      "ObservationCoveragePct": 100,
+      "DistinctValues": 42,
+      "MinValue": 60.36787508079281,
+      "MaxValue": 79.69248536583011,
+      "SampleValues": [
+        "68.32417578766108",
+        "66.37801977822033",
+        "66.52379875403767",
+        "75.35709401717247",
+        "60.36787508079281"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "pointInfo",
+      "ObservedType": "string",
+      "IntegerOnly": false,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100,
+      "ObservationCount": 42,
+      "ObservationCoveragePct": 100,
+      "DistinctValues": 3,
+      "MinValue": null,
+      "MaxValue": null,
+      "SampleValues": [
+        "This is a normal message.",
+        "This is a critical message.",
+        "This is a storage message."
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "temperature",
+      "ObservedType": "number",
+      "IntegerOnly": false,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100,
+      "ObservationCount": 42,
+      "ObservationCoveragePct": 100,
+      "DistinctValues": 42,
+      "MinValue": 20.197724370946368,
+      "MaxValue": 34.953603326090956,
+      "SampleValues": [
+        "29.85215514125599",
+        "25.858897876345598",
+        "32.06757925878415",
+        "24.654120644101514",
+        "25.413596415445458"
+      ]
+    }
+  ],
+  "entityShapes": [
+    {
+      "Shape": "measurement:humidity:number|measurement:pointInfo:string|measurement:temperature:number",
+      "EntityCount": 1,
+      "UntypedEntityCount": 1,
+      "ObservationCount": 42,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "example-device"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 3
+    }
+  ],
+  "components": []
+}
