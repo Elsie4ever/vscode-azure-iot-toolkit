@@ -6,3 +6,4 @@ dist
 # output of simulator bundling
 resources/simulator/scripts/**/*
 resources/welcome/scripts/**/*
+resources/wot/summary-view/scripts/**/*

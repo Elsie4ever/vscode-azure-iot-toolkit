@@ -1,0 +1,109 @@
+let AnalysisWindow = 7d;
+let RawTelemetryTable =
+    YourDOObservationTable
+    | where todatetime(todynamic(data).event_time) > ago(AnalysisWindow);
+// Field dynamics: how each field's values behave over time per device (one result table, same paths as the summary).
+let Observations = materialize(
+    RawTelemetryTable
+    | extend Body = todynamic(data)
+    | extend Component = tostring(column_ifexists("user_headers", dynamic(null)).cloudEvents_iothubdtsubject)
+    | extend ObservationBatch = iff(gettype(Body) == "array", Body, pack_array(Body))
+    | mv-expand Observation = ObservationBatch
+    | extend
+        EntityId = tostring(Observation.entity_id),
+        EventKind = tostring(Observation.event_kind),
+        EventTime = todatetime(Observation.event_time),
+        Value = todynamic(Observation.payload.value)
+    | where isnotempty(EntityId)
+    | project EntityId, EventKind, EventTime, Component, Value);
+let Roots =
+    Observations
+    | extend Sections = iff(EventKind == "lifecycle",
+        pack_array(
+            bag_pack("source", "reported", "root", Value.properties.reported),
+            bag_pack("source", "desired", "root", Value.properties.desired)),
+        pack_array(bag_pack("source", EventKind, "root", iff(isempty(Component), Value, bag_pack(Component, Value)))))
+    | mv-expand Section = Sections
+    | extend Source = tostring(Section.source), Root = Section["root"]
+    | where gettype(Root) == "dictionary"
+    | project EntityId, EventTime, Source, Root;
+let Level1 =
+    Roots
+    | mv-expand Key = bag_keys(Root) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EventTime, Source, Path = Key, Node = Root[Key];
+let Level2 =
+    Level1
+    | where gettype(Node) == "dictionary"
+    | mv-expand Key = bag_keys(Node) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EventTime, Source, Path = strcat(Path, "/", Key), Node = Node[Key];
+let Level3 =
+    Level2
+    | where gettype(Node) == "dictionary"
+    | mv-expand Key = bag_keys(Node) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EventTime, Source, Path = strcat(Path, "/", Key), Node = Node[Key];
+let Leaves = materialize(
+    union
+        (Level1 | where gettype(Node) != "dictionary"),
+        (Level2 | where gettype(Node) != "dictionary"),
+        Level3
+    | where not(Path == "__t" or Path endswith "/__t")
+    | extend RawType = gettype(Node), Text = tostring(Node)
+    | extend Number = case(
+        RawType in ("long", "int", "real", "decimal", "double", "float"), todouble(Node),
+        RawType == "datetime", (todatetime(Node) - datetime(1970-01-01)) / 1s,
+        real(null)));
+let StepStats =
+    Leaves
+    | where RawType != "array" and RawType != "dictionary"
+    | order by Source asc, Path asc, EntityId asc, EventTime asc
+    | extend SameSeries = prev(EntityId) == EntityId and prev(Path) == Path and prev(Source) == Source
+    | extend
+        Changed = SameSeries and Text != prev(Text),
+        Up = SameSeries and Number > prev(Number),
+        Down = SameSeries and Number < prev(Number),
+        IntervalSec = iff(SameSeries, (EventTime - prev(EventTime)) / 1s, real(null))
+    | summarize
+        Transitions = countif(SameSeries),
+        Changes = countif(Changed),
+        Ups = countif(Up),
+        Downs = countif(Down),
+        MedianIntervalSec = percentile(IntervalSec, 50),
+        Trues = countif(RawType == "bool" and Text == "true"),
+        Bools = countif(RawType == "bool"),
+        MinLength = minif(strlen(Text), RawType == "string"),
+        MaxLength = maxif(strlen(Text), RawType == "string")
+      by Source, Path;
+let PerDevice =
+    Leaves
+    | summarize Distinct = dcount(Text) by Source, Path, EntityId
+    | summarize AvgDistinctPerDevice = round(avg(Distinct), 2), MaxDistinctPerDevice = max(Distinct) by Source, Path;
+let Overall = Leaves | summarize OverallDistinct = dcount(Text) by Source, Path;
+let ArrayItems =
+    Leaves
+    | where RawType == "array"
+    | mv-expand Item = Node
+    | summarize ArrayItemTypes = make_set(gettype(Item)) by Source, Path;
+PerDevice
+| join kind=inner Overall on Source, Path
+| join kind=leftouter StepStats on Source, Path
+| join kind=leftouter ArrayItems on Source, Path
+| project
+    Source,
+    Path,
+    Transitions,
+    ChangeRatePct = iff(Transitions > 0, round(100.0 * Changes / Transitions, 1), real(null)),
+    IncreasingPct = iff(Ups + Downs > 0, round(100.0 * Ups / (Ups + Downs), 1), real(null)),
+    DecreasingPct = iff(Ups + Downs > 0, round(100.0 * Downs / (Ups + Downs), 1), real(null)),
+    MedianIntervalSec = round(MedianIntervalSec, 1),
+    TrueRatioPct = iff(Bools > 0, round(100.0 * Trues / Bools, 1), real(null)),
+    AvgDistinctPerDevice,
+    MaxDistinctPerDevice,
+    ConstantPerDevice = MaxDistinctPerDevice == 1 and OverallDistinct > 1,
+    ConstantEverywhere = OverallDistinct == 1,
+    MinLength,
+    MaxLength,
+    ArrayItemTypes
+| order by Source asc, Path asc

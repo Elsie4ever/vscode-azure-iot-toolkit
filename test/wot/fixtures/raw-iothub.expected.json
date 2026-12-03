@@ -16,9 +16,9 @@
       "ObservedType": "number",
       "IntegerOnly": false,
       "EntityCount": 1,
-      "EntityCoveragePct": 100,
+      "EntityCoveragePct": 100.0,
       "ObservationCount": 42,
-      "ObservationCoveragePct": 100,
+      "ObservationCoveragePct": 100.0,
       "DistinctValues": 42,
       "MinValue": 60.36787508079281,
       "MaxValue": 79.69248536583011,
@@ -36,9 +36,9 @@
       "ObservedType": "string",
       "IntegerOnly": false,
       "EntityCount": 1,
-      "EntityCoveragePct": 100,
+      "EntityCoveragePct": 100.0,
       "ObservationCount": 42,
-      "ObservationCoveragePct": 100,
+      "ObservationCoveragePct": 100.0,
       "DistinctValues": 3,
       "MinValue": null,
       "MaxValue": null,
@@ -54,9 +54,9 @@
       "ObservedType": "number",
       "IntegerOnly": false,
       "EntityCount": 1,
-      "EntityCoveragePct": 100,
+      "EntityCoveragePct": 100.0,
       "ObservationCount": 42,
-      "ObservationCoveragePct": 100,
+      "ObservationCoveragePct": 100.0,
       "DistinctValues": 42,
       "MinValue": 20.197724370946368,
       "MaxValue": 34.953603326090956,
@@ -83,5 +83,14 @@
       "FieldCount": 3
     }
   ],
-  "components": []
+  "components": [],
+  "messageShapes": [
+    {
+      "EventKind": "measurement",
+      "Component": "",
+      "MessageShape": "humidity|pointInfo|temperature",
+      "Messages": 42,
+      "Entities": 1
+    }
+  ]
 }

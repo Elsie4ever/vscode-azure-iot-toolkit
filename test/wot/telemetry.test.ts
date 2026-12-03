@@ -53,6 +53,51 @@ suite("WoT streaming telemetry readers", () => {
         await assert.rejects(collect(readSampleRecords(textChunks("{}"), active, "json")), /must be an array/);
     });
 
+    test("reads CSV exports with BOM, quoted JSON, escaped quotes, embedded line breaks and CRLF across one-character chunks", async () => {
+        const data = { entity_id: "a", payload: { value: { note: 'say "hi"', lines: "one\ntwo" } } };
+        const quote = (value: string) => '"' + value.replace(/"/g, '""') + '"';
+        const text = "\uFEFF" + ["data,headers,plain,empty", [JSON.stringify(data), "[1,2]", "text, with comma", ""].map(quote).join(","), "",
+            ['{"entity_id":"b"}', "{}", "x", ""].map(quote).join(",")].join("\r\n") + "\r\n";
+        for (const size of [1, 7, 64]) {
+            assert.deepStrictEqual(JSON.parse(JSON.stringify(await collect(readSampleRecords(textChunks(text, size), active, "csv")))), [
+                { data, headers: [1, 2], plain: "text, with comma", empty: "" },
+                { data: { entity_id: "b" }, headers: {}, plain: "x", empty: "" },
+            ]);
+        }
+        assert.deepStrictEqual(JSON.parse(JSON.stringify(await collect(readSampleRecords(textChunks('a,b\n1,"2"'), active, "csv")))), [{ a: "1", b: "2" }]);
+        assert.deepStrictEqual(await collect(readSampleRecords(textChunks("a,b\n"), active, "csv")), []);
+    });
+
+    test("rejects malformed CSV and summary tables without exposing customer values", async () => {
+        const cases: [string, RegExp][] = [
+            ['data\n"{""secret"":""customer-value"",}"', /Invalid JSON in CSV column "data" at record 1/],
+            ["a,b\n1,2,3", /record 1 has 3 columns; the header has 2/],
+            ['a\n"customer-value', /Incomplete quoted CSV cell/],
+            ['a\n"customer-value"x', /Invalid quoted CSV cell/],
+            ["a,a\n1,2", /name every column exactly once/],
+            ["Source,Path,ObservedType,IntegerOnly\nmeasurement,temperature,number,false", /Import Device Data Summary/],
+            ["EventKind,Observations,Entities\nmeasurement,1,1", /Import Device Data Summary/],
+            ["", /empty/],
+        ];
+        for (const [text, expected] of cases) {
+            await assert.rejects(collect(readSampleRecords(textChunks(text, 1), active, "csv")), (error: Error) =>
+                expected.test(error.message) && !error.message.includes("customer-value"));
+        }
+        await assert.rejects(collect(readSampleRecords(textChunks('a\n"1234567890"', 1), active, "csv", 8)), /size limit/);
+    });
+
+    test("file sources choose CSV by extension", async () => {
+        const directory = await mkdtemp(path.join(tmpdir(), "wot-csv-"));
+        const file = path.join(directory, "export.CSV");
+        try {
+            await writeFile(file, '\uFEFF"data"\r\n"{""entity_id"":""a""}"\r\n');
+            assert.deepStrictEqual(JSON.parse(JSON.stringify(await collect(fileTelemetrySource(file).records(active)))), [{ data: { entity_id: "a" } }]);
+        } finally {
+            await unlink(file);
+            await rmdir(directory);
+        }
+    });
+
     test("honors cancellation and closes an underlying stream on early exit", async () => {
         let closed = false;
         async function* chunks(): AsyncIterable<string> {

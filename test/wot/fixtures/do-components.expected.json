@@ -1,0 +1,160 @@
+{
+  "overview": [
+    {
+      "EventKind": "lifecycle",
+      "Observations": 2,
+      "Entities": 1,
+      "TypedEntities": 0,
+      "UntypedEntities": 1,
+      "EntityTypeIds": []
+    },
+    {
+      "EventKind": "measurement",
+      "Observations": 3,
+      "Entities": 1,
+      "TypedEntities": 0,
+      "UntypedEntities": 1,
+      "EntityTypeIds": []
+    }
+  ],
+  "fieldReport": [
+    {
+      "Source": "measurement",
+      "Path": "temperature",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 1,
+      "ObservationCoveragePct": 33.3,
+      "DistinctValues": 1,
+      "MinValue": 21.0,
+      "MaxValue": 21.0,
+      "SampleValues": [
+        "21"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "thermostat/fanSpeed",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 1,
+      "ObservationCoveragePct": 33.3,
+      "DistinctValues": 1,
+      "MinValue": 2.0,
+      "MaxValue": 2.0,
+      "SampleValues": [
+        "2"
+      ]
+    },
+    {
+      "Source": "measurement",
+      "Path": "thermostat/temperature",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 1,
+      "ObservationCoveragePct": 33.3,
+      "DistinctValues": 1,
+      "MinValue": 22.0,
+      "MaxValue": 22.0,
+      "SampleValues": [
+        "22"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "thermostat/fanSpeed",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 1,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": 3.0,
+      "MaxValue": 3.0,
+      "SampleValues": [
+        "3"
+      ]
+    },
+    {
+      "Source": "reported",
+      "Path": "thermostat/setpoint",
+      "ObservedType": "number",
+      "IntegerOnly": true,
+      "EntityCount": 1,
+      "EntityCoveragePct": 100.0,
+      "ObservationCount": 1,
+      "ObservationCoveragePct": 50.0,
+      "DistinctValues": 1,
+      "MinValue": 23.0,
+      "MaxValue": 23.0,
+      "SampleValues": [
+        "23"
+      ]
+    }
+  ],
+  "entityShapes": [
+    {
+      "Shape": "measurement:temperature:number|measurement:thermostat/fanSpeed:number|measurement:thermostat/temperature:number|reported:thermostat/fanSpeed:number|reported:thermostat/setpoint:number",
+      "EntityCount": 1,
+      "UntypedEntityCount": 1,
+      "ObservationCount": 5,
+      "ExistingEntityTypeIds": [],
+      "SampleUntypedEntities": [
+        "urn:example:device:component"
+      ],
+      "SampleTypedEntities": [],
+      "FieldCount": 5
+    }
+  ],
+  "components": [
+    {
+      "Source": "measurement",
+      "Component": "thermostat",
+      "EntityCount": 1,
+      "ObservationCount": 2
+    },
+    {
+      "Source": "reported",
+      "Component": "thermostat",
+      "EntityCount": 1,
+      "ObservationCount": 2
+    }
+  ],
+  "messageShapes": [
+    {
+      "EventKind": "lifecycle",
+      "Component": "",
+      "MessageShape": "thermostat",
+      "Messages": 2,
+      "Entities": 1
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "thermostat",
+      "MessageShape": "temperature",
+      "Messages": 1,
+      "Entities": 1
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "thermostat",
+      "MessageShape": "fanSpeed",
+      "Messages": 1,
+      "Entities": 1
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "",
+      "MessageShape": "temperature",
+      "Messages": 1,
+      "Entities": 1
+    }
+  ]
+}

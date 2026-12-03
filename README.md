@@ -187,257 +187,230 @@ This project collects usage data and sends it to Microsoft to help improve our p
 If you don’t wish to send usage data to Microsoft, you can set the `telemetry.enableTelemetry` setting to `false`. Learn more in our [FAQ](https://code.visualstudio.com/docs/supporting/faq#_how-to-disable-telemetry-reporting).
 # WoT Thing Model authoring (prototype)
 
-## DO Observation workflow (P0-P2 checkpoint)
+## DO Observation workflow (groups 1-2 checkpoint)
 
-The current prototype imports and profiles **Digital Operations Observations**.
+The current prototype imports and summarizes **Digital Operations Observations**.
 It does not connect to IoT Hub, ADR, DPS, AIO or Eventhouse to acquire data.
 
-1. Run **WoT: Create Folders**.
-2. Export selected rows from the Eventhouse table written by the Fabric accelerator.
-   Run **WoT: Import Samples**, selecting JSON arrays or JSONL/NDJSON files.
+1. Run **Azure IoT Hub: Create Thing Model Folders**, or right-click a folder in the Explorer and
+   choose it there to create `samples`, `summaries` and `models` inside that folder (the
+   `samplesFolder`, `summariesFolder` and `modelsFolder` settings are updated to point there).
+2. Run **Azure IoT Hub: Import Device Data Samples** from the Command Palette. The **Get device data**
+   page starts with **Before you start**: the export query reads the `data`, `headers` and
+   `user_headers` columns that the Azure IoT accelerator workload for Fabric Real-Time
+   Intelligence writes (the page links to it); IoT Hub messages routed to an Eventstream by
+   other means don't have these columns yet. It then walks through three steps: enter your Eventhouse telemetry and device twin table names
+   (remembered per workspace), the look-back days and a device limit, then **Copy export query**
+   (one query reads both tables); run it in Fabric; then drop the exported CSV/JSON files on the
+   page (hold Shift when dragging from the Explorer), browse for them, or **Paste copied rows**
+   copied from the Fabric result grid (`Ctrl+A`, `Ctrl+C`; pasted rows are saved as a JSON Lines
+   file in the samples folder). Each source shows its row count and data kinds; **Create Device
+   Data Summary** imports them. Right-clicking sample files in the Explorer (**Import Device Data
+   Samples**) opens the same page with the selected files already added, so you see their row
+   counts and data kinds before creating the summary.
    Supported records are Eventhouse `{ data, headers, user_headers }` rows,
    bare DO Observations, or raw IoT Hub `{ headers, payload }` telemetry envelopes
-   as a fallback. Every observation must identify its device.
+   as a fallback. Every observation must identify its device. When a DO Observation's
+   `entity_id` is empty (for example devices not registered in Azure Device Registry), the
+   IoT Hub device ID from the row's CloudEvents subject is used, and the summary says so.
+   CSV exports need a header row; for example a Fabric Eventhouse export with columns
+   `data,headers,user_headers`, where each cell holds JSON text, or flattened DO Observation
+   columns such as `entity_id,event_kind,event_time,payload`. Cells containing JSON objects
+   or arrays are parsed; other columns stay text. Summary-table CSVs are rejected with a
+   pointer to **Azure IoT Hub: Import Device Data Summary**.
    Files outside the workspace are allowed; choose the receiving workspace folder.
-3. Alternatively, run **WoT: Import Profile**. Select a combined JSON object with
-   `overview`, `fieldReport`, `entityShapes`, `components`, Kusto REST `Tables`
-   JSON, or four CSV/JSON result files. Include empty tables; name a separate
+3. Alternatively, run **Azure IoT Hub: Import Device Data Summary**. Select a combined JSON object with
+   `overview`, `fieldReport`, `entityShapes`, `components`, `messageShapes`, and
+   optional `fieldDynamics`; Kusto REST `Tables` JSON; or five/six CSV/JSON result files. Include empty tables; name a separate
    empty JSON table file after its table (for example `components.json`).
-4. Review the saved `*.do-profile.json` document: four shared tables, local evidence
-   and warnings. Saving uses numbered copies rather than overwriting prior profiles.
-   JSON validation works offline; incorrect table values receive editor diagnostics.
+4. The saved `*.data-summary.json` opens in the **Device Data Summary** visual editor
+   (use **Open as Text** or *Reopen Editor With…* for the JSON). It shows the number of
+   devices, how many already have a model, the device types (and components, when devices
+   declare any), warnings (for example placeholder type IDs) and **coverage checks**. Each check
+   says what the sample is missing, why it matters for the models, and offers the fix:
+   telemetry and twin updates (devices and *1,132 sampled of 12,840 messages*, flagged below
+   about 100); devices that sent no twin data (**Copy twin query for these devices** copies an
+   export query for exactly those devices); a short time span (**Get exact ranges…**); files cut
+   off at the per-file limit; and devices with fewer than 5 messages. **Get exact ranges…**
+   copies a statistics query for the summary's numeric fields (min, max and count per device
+   over all data in the window); import its CSV result (or drop it on the editor) and ranges are
+   shown as *all data*, per device type too, and used when checking Copilot's physical limits.
+   Drop more sample files anywhere on the editor, or **Paste rows**, to add them.
+   **Add samples…** re-imports the summary's original sample files plus new ones (for example
+   a separate telemetry or device-twin export) into a new summary and carries your choices
+   over where fields and device types still match (re-import exact ranges afterwards). **Copy Fabric export query** copies a KQL
+   query that exports a balanced sample from an Eventhouse table as CSV: up to 20 messages per
+   device, data kind, component and message layout (so rare message types are kept), spread
+   over the days of the window, at most 100 per device and data kind but always at least one
+   per message layout, using the IoT Hub device ID when `entity_id` is empty. The
+   editor has two tabs:
+   - **Device types**: one card per device type (one Thing Model each) with its device and
+     field counts (select the field count to see its affordances). Devices that sent exactly the same fields are grouped together; when a text
+     field such as `assetType` or `model` has one value per group, that value is the
+     suggested name (otherwise *Device 1*, *Device 2*, …). Devices that send the same fields
+     but report different fixed values of a type field (a top-level field ending in `type` or
+     `kind`, for example `assetType` = pump or compressor) are separate device types, with a
+     banner saying so. Rename a card, or **Merge with**
+     another device type. A device type made of several field layouts lists each layout in
+     plain words (for example *1 device sending 75 fields, +1 field the others don't send:
+     firmware/otaChannel*) with **Split into its own device type**. When two device types
+     share 80% or more of their fields, a banner offers **Merge them** or **Keep separate**.
+     Both generation commands draft exactly these device types, and Copilot may not regroup
+     or rename them. **Model title, description and ID** (collapsed on each card) sets the
+     main model's title, description and `id`; empty boxes show the defaults (the name or
+     Copilot's title, a description from Copilot or a standard sentence, and
+     `urn:<organization>:do:model:<name>:1`). A description you enter is used as given, a
+     model ID must be an absolute URI used by no other device type, and component models
+     derive theirs from it (`urn:contoso:models:pump:2` gives `urn:contoso:models:pump-fan:2`
+     for a `fan` component). The file name still comes from the name.
+   - **Affordances**: one row per field with source (**Telemetry** or **Twin**), kind
+     (property, writable property, event, or **Not in model**), type, the device types that
+     send it, observed range, samples and known unit, with search and device type, source and
+     kind filters. A twin field the device reports and the cloud also sets (the same path in
+     reported and desired properties) is one row and one writable property.
+     Selecting a row opens the details panel.
 
-Local profiling unions all observed reported/desired twin patches **per device**
-before grouping identical shapes. Related shapes are hints, **never auto-merged**.
-Typed devices remain evidence; they are not treated as untyped assignment targets.
-Components are identified from `__t: "c"` markers; nested objects are the agreed
-default for later model generation, pending Fabric submodel interoperability checks.
-Headers, Eventstream columns and `$` twin metadata are excluded from data fields.
-Device identities and sampled values remain in the local profile: do not commit
-customer samples or profiles, and review them before sharing.
+   Fields that describe the message rather than the device (the message label, schema
+   version, timestamp and sequence number) start as **Not in model**. Fields with more than 10,000 distinct values are
+   counted up to that limit (reported as a lower bound) instead of stopping the import.
+   Coverage percentages and message types are kept in the summary for Copilot and the
+   rules, not shown in the editor.
+
+   The details panel shows a field's evidence (for a field several device types send, also its
+   range and samples **By device type**, since the totals mix them), **In model** (clear
+   **Include in the Thing Model** to leave the field out of every device type's model; for
+   a twin field this covers both reported and desired), whether a twin field is writable,
+   **Model as** (**Property** or, for telemetry only, **Event**: something the device reports
+   when it happens, written to the model's `events` with its type, unit and range in `data`),
+   null values (telemetry that sent null shows how often and **Can be null**, on by default;
+   in a twin update null removes the property, so it is counted as a removal, never a type),
+   **What you know**
+   (unit and meaning) and a **Preview** of the exact Thing Model property, file and JSON
+   pointer that the draft without Copilot produces for each device type (or why it is left
+   out). Units and meanings you enter are facts: drafts apply them as given (recorded with
+   high confidence as provided by the developer), and Copilot must use them exactly.
+
+   Device types (with their titles, descriptions and model IDs), fields left out of the model
+   and field facts are saved in the file's `decisions` section (undo,
+   redo and Save work as usual). Both generation commands use them: drafts without Copilot
+   apply them directly, and Copilot receives them as fixed decisions and as context for its
+   descriptions. Summaries saved by earlier versions with tags still open; the tags are ignored. Imports never overwrite prior summaries; they save numbered copies. Sample
+   imports record the sample file locations in the summary's local metadata, which is
+   never sent to Copilot.   JSON validation works offline; incorrect table values receive editor diagnostics.
+
+Local summarizing unions all observed reported/desired twin patches **per device**
+before grouping devices that sent identical fields. Similar device types are only suggested for merging, **never auto-merged**.
+Type IDs remain evidence until the developer confirms a usable model exists.
+Placeholder/unconfirmed types recommend creating a new model and reassigning
+**all devices of the device type**, including those already carrying that ID.
+Twin components come from `__t: "c"`; telemetry components come from
+`user_headers.cloudEvents_iothubdtsubject` (or the raw IoT Hub header).
+Components become separate Thing Models linked by `tm:submodel`.
+Other headers, Eventstream columns and `$` twin metadata are excluded from data fields.
+Device identities and sampled values remain in the local summary: do not commit
+customer samples or summaries, and review them before sharing.
 
 Resource-scoped settings:
-- `azure-iot-toolkit.wot.maxObservationsPerFile`: **1000** input records per file.
+- `azure-iot-toolkit.wot.maxObservationsPerFile`: **100000** input records read per file.
   Truncation is flagged and marks membership incomplete.
+- `azure-iot-toolkit.wot.maxObservationsPerDevice`: **100** observations kept per device,
+  data kind (telemetry or twin) and component. Whole files are read, so devices that appear
+  rarely or only near the end of a file are still represented; skipped extra observations
+  are reported.
 - `azure-iot-toolkit.wot.relatedShapeThreshold`: **0.8** minimum related-shape overlap.
-- `azure-iot-toolkit.wot.samplesFolder` / `.profilesFolder` / `.modelsFolder`:
-  output locations. Explicit `.modelsFolder` overrides the older `.modelFolder` alias.
+- `azure-iot-toolkit.wot.samplesFolder` / `.summariesFolder` / `.modelsFolder`:
+  output locations. The singular `.modelFolder` alias and schema-flow settings are retired.
+- `.organization`, `.confirmedTypes`: generation context.
+  Confirm a type only when its usable model is registered in ADR or available as a file.
+- `.includeDeviceNames`: short sampled names in prompts, **off** by default.
+- `.ai.enabled`: optional Copilot generation in trusted workspaces.
 
-Fewer than 100 observations is flagged. Profile-only imports have sampled device
+Fewer than 100 observations is flagged. Summary-only imports have sampled device
 IDs, **not complete membership**; complete assignment export will require additional
 membership input. Each imported table file is limited to 20 MiB; local streaming
 also has explicit total-record, field, device, cardinality and shape limits.
 
-**Paused at P2 for profile review.** DO decisions, model generation, suggestion
-ledgers, patch-aware conformance and immutable model/assignment export are not
-implemented in this workflow yet. No Copilot request is made by either import command.
-See [checkpoint findings](docs/wot-poc-findings.md) for verified evidence and open questions.
+## Generate and review drafts
 
-## Legacy telemetry-first workflow (M1-M4)
+With a device data summary active (or from the buttons in its visual editor):
+- **Azure IoT Hub: Generate Thing Models (without Copilot)** creates one device type per
+  exact shape, with field-name titles, rule-based classification and no units.
+- **Azure IoT Hub: Generate Thing Models using Copilot** uses the optional
+  **Instructions for Copilot** typed in the Device Data Summary editor (for example
+  "add more properties for battery status"; saved with the summary), then asks once to confirm
+  sending the device data summary: field statistics and up to 5 sample values per
+  field, never full `urn:azureiot:adr:...` device IDs. Sample values of Identity and
+  Metadata fields (for example `serialNumber`, `deviceId` in the payload, or a customer
+  name) are sent as `(not shared)`. The built-in prompt itself is not
+  shown. It includes a bundled reference example (a
+  [sanitized Fabric summary](resources/wot/prompts/reference/fabric-example.data-summary.json)
+  with [interpretation notes](resources/wot/prompts/reference/fabric-example.notes.md)) that
+  teaches the model how to read summaries; it is not treated as user data.
+  Copilot does not write the Thing Models. The extension builds them from the summary
+  (structure, types, read/write flags, components, files and IDs, and the device types
+  from the summary editor), and Copilot only adds meaning in short entries: a title,
+  description, unit, format and category per field, a title and description per device
+  type and component, suggestions, questions and,
+  only when the instructions ask for
+  them, extra properties. Fields are sent in parts of at most 80 (for example 249 fields
+  become 4 parts), so every answer stays small; the progress notification shows the
+  part and how much of the answer has arrived. Each request stops after 3 minutes. Your
+  own categories, units and meanings always win over Copilot's. A part whose answer
+  cannot be used is retried at most twice; after that its fields keep rule-based text and
+  the notification says how many fields Copilot described. If no part works (or Copilot
+  is unavailable, limited or not permitted), you get the valid deterministic draft with
+  the reason in the warning.
+- After generation the main model opens in the normal JSON editor, with Thing Model
+  schema autocomplete and validation. All input is given up front in the Device Data
+  Summary editor, so there is no separate review step: edit the model directly.
+  Copilot's low-confidence guesses (units, formats, titles or descriptions Copilot was
+  unsure about, and extra properties added for the instructions) and **suggestions** (ranges,
+  allowed values, exclusions)
+  appear as blue information hints in the model file and the Problems panel. Quick fixes
+  (lightbulb) offer **Add range …**, **Add allowed values …** or **Remove this property**
+  for suggestions, and **Keep this guess** / **Dismiss suggestion** to clear a hint.
+  Each fix is a normal, undoable edit; a hint also disappears when you change the value.
+- **Azure IoT Hub: Open Thing Model Preview to the Side** (preview button in the editor title of any
+  `*.tm.json`, or right-click the file) shows the whole device type beside the JSON: a
+  small map of the main model and its linked component models (click one to show it),
+  then one card per data field, nested fields included, grouped by where the data came
+  from (**Telemetry**, read-only because the device sends it, and **Twin**, writable when the
+  cloud can set it). Each card shows title, type,
+  unit, range, read-only or writable, description, open hints and a badge saying who
+  described it: **Copilot confidence: high / medium / low** (how sure Copilot was about
+  the title, description and unit), **Your input** (from the summary editor) or **Not
+  described by Copilot**. Filter by confidence to check the low ones first. The header
+  shows validation problems and the hint count. The preview follows unsaved edits, and
+  selecting a card selects that property in the JSON.
 
-The following describes the earlier profile prototype, retained for compatibility.
-Its `*.profile.json` format and auto-grouping semantics are **not** the DO contract.
-Do not use the legacy review/generation commands for DO imports.
+Draft models go to `modelsFolder` (main and component `*.tm.json` only). The notes
+(Copilot's confidence and reasons, suggestions, and each property's data source) are kept
+separately in the workspace's hidden `.wot/review` folder; resolved hints are removed from
+them, and the preview keeps reading the rest.
+Existing draft files are never overwritten or merged: each generation starts fresh from the
+summary (a first draft to finish in the code editor). When the models folder already has
+drafts with the same names, you're offered a new sibling folder (for example `models-2`);
+its review notes are kept separately, so earlier drafts keep their hints. Ranges observed in the samples are evidence, not limits,
+so they are never written as `minimum`/`maximum`. Only a physical or definitional limit
+that Copilot is highly confident about (for example percent 0 to 100), that contains every
+observed value and is not simply the observed range, is written into the model; other ranges
+and all other constraints (`enum`, `pattern`, `const`, `default`) stay suggestions you can
+apply as quick fixes.
+Telemetry properties and twin properties only the device reports are read-only; only top-level properties are marked
+observable (nested fields are observed through them). A twin property the cloud can set (it
+appears in desired properties) is writable; when the device also reports it, the two are one
+property (with a `Twin` suffix only if a telemetry field has the same name). Models carry the
+WoT `@context` only, with no `@type` labels. Components use local `tm:submodel` links, not nested component objects.
 
-Run **WoT: Create Folders** to create `wot/samples`, `wot/profiles`, and
-`wot/models`. The `azure-iot-toolkit.wot.samplesFolder`, `.profilesFolder`, and
-`.modelFolder` settings resolve per workspace folder. The command offers to
-add the samples folder to that root's `.gitignore`, but does so only with
-explicit consent. Existing README and ignore entries are preserved.
-Samples and profiles may contain customer data; review before sharing or committing.
-Default sample folders activate via `workspaceContains:wot/samples/*`.
-The existing JSON Schema commands remain available during this transition.
-### Using telemetry samples
+Requires VS Code 1.90 or later. The bundled W3C Thing Model schema provides offline
+validation; [attribution](resources/wot/NOTICE.txt) remains available. Live **WoT**
+diagnostics flag missing/invalid absolute IDs with red squiggles and are debounced
+while editing. No import sends data to Copilot, no generation runs automatically,
+and no sample/model content is sent to extension telemetry.
 
-1. Put a JSON/JSONL export in the samples folder, then right-click it (or the
-   samples folder) and run **WoT: Review Telemetry and Generate Thing Models** from the palette.
-   The command palette also accepts the active sample/profile, or opens a picker
-   when no suitable file is active. Samples outside the workspace can be selected;
-   choose the workspace that should receive the profiles and models.
-2. Local profiling shows cancellable progress, then opens **Review telemetry**.
-   Review counts, warnings, device types, types/presence/ranges and field suggestions.
-   Rename groups; expand **Manage devices** to merge, split or move devices.
-   Choose included fields, categories, confirmed enums, shared flags and notes.
-3. **Save summary** writes to the configured profiles folder. Existing profiles
-   require confirmation before replacing their contents, including unsaved edits.
-   Right-click a saved profile and use the review command to reopen it. Closing
-   a panel without saving discards its pending changes.
-4. Choose **Generate without Copilot** or **Generate with Copilot** in the panel.
-   Both save the reviewed profile first. A saved profile also has a
-   **WoT: Generate Thing Models from Profile** context-menu/palette command.
-   One self-contained model is written per non-empty group; shared fields are
-   duplicated rather than referenced through a base model. The first model opens.
-   Existing models offer **Overwrite**, **Keep both**, or cancellation.
-
-New sample files offer **Review**, **Not now**, and **Don't ask again**, once per
-file. The last choice disables `azure-iot-toolkit.wot.promptOnNewSample` for that
-workspace root. Existing samples are not prompted just by opening the workspace.
-No generation runs without an explicit user action.
-
-**Re-profile samples (keep decisions)** retains group membership, names and
-decisions for surviving devices/fields. Newly observed devices join new suggested
-groups. Changed enum values require fresh confirmation. Manually regrouped
-summaries may have conservative lower-bound cardinalities and top-value counts,
-which are reported in the profile warnings.
-
-Generation preserves nested schemas, read-only properties, observable measurements
-and selected event data. Nested event fields become separate event affordances
-named from their dotted paths. No writable settings or observed numeric bounds
-are inferred. Empty groups are skipped; a counter-only export asks you to return
-to review without calling Copilot.
-
-Copilot receives included field summaries and the baseline only: no device-ID
-lists, raw messages, transport headers or non-enum string samples. Confirmed enums
-and user notes are intentionally included, so check those for sensitive content.
-AI output is validated with up to two repair retries, including type preservation,
-coverage, read-only/observable decisions, confirmed enums and formats. Physical
-bounds are accepted only for verified domains: temperature absolute zero with
-explicit Celsius/Kelvin units, relative humidity in percent, and latitude/longitude.
-Other unverified bounds are flagged rather than copied from observed extrema.
-Retry exhaustion still opens the best attempt with diagnostics and a report.
-Unavailable/disabled Copilot is explained before local baselines are generated.
-Copilot generation is not available in untrusted workspaces.
-
-### Local telemetry profiling (M2)
-
-The local profiler accepts a JSON array or JSON Lines containing envelopes
-(`headers` with string values plus an object `payload`) or bare object payloads.
-It streams records without loading the complete file into memory. Developers
-can also run the CLI from the repository root after compilation:
-
-```powershell
-npm run compile
-node scripts\profile-wot-telemetry.js test\wot\fixtures\counter-telemetry.json wot\profiles\counter.profile.json
-node scripts\generate-wot-telemetry-fixture.js wot\samples\synthetic.jsonl 42
-node scripts\profile-wot-telemetry.js wot\samples\synthetic.jsonl wot\profiles\synthetic.profile.json
-```
-
-Create the folders first. The scripts refuse to overwrite existing files.
-The optional third profiler argument overrides the 10,000-record default limit.
-The CLI uses core defaults, not VS Code workspace settings. VS Code resource
-settings `azure-iot-toolkit.wot.maxSampleMessages`, `.groupSimilarityThreshold`
-and `.envelopeMapping` are used by the review command.
-The similarity threshold defaults to `0.8`; complete-link grouping prevents a
-chain of similar devices merging dissimilar endpoints.
-
-Default envelope mapping uses `cloudEvents_subject` for device identity, with
-`iothub-connection-device-id` and `deviceId` fallbacks; time uses
-`cloudEvents_time` or `iothub-enqueuedtime`. Only `cloudEvents_type: Telemetry`
-is accepted when a type is supplied; records without a type are accepted.
-CloudEvents standard headers, authentication headers, all `iothub-*` values,
-and configured lookup headers are excluded. Remaining application properties
-retain their original names, are profiled separately, and are excluded by default.
-An envelope override replaces each supplied list, for example:
-
-```json
-"azure-iot-toolkit.wot.envelopeMapping": {
-  "deviceIdHeaders": ["custom-device-id"],
-  "acceptedMessageTypes": ["Telemetry", "CustomTelemetry"]
-}
-```
-
-An empty `acceptedMessageTypes` list accepts every message type. Numeric or
-boolean header strings are inferred conservatively; leading-zero and unsafe
-integer strings remain strings. Missing device IDs stay in one separate
-unidentified group, never mixed with known devices.
-
-Versioned `*.profile.json` files have an offline JSON Schema. They preserve
-per-device, overall and suggested-group summaries plus editable `include`,
-`category`, `enumConfirmed`, `shared` and `notes` decisions. The JSON editor
-offers validation and IntelliSense. Use the review command on a saved profile to
-edit these decisions in the panel, or generate directly from the profile.
-
-Statistics and safety limits:
-
-- Presence uses accepted messages and identified devices in the relevant
-  scope as denominators. Missing device identities are not counted as devices.
-  `/0` represents every array item; observations count items while message
-  presence counts each message only once.
-- Numeric extrema describe the sample, **not device/schema bounds**.
-  Integer/number mixtures are compatible; genuinely different types are flagged.
-  Constant, enum and rare-event flags are suggestions. Enums require explicit
-  confirmation; writable settings are never inferred from observations.
-- Each field retains at most 64 distinct primitive values and 8 displayed string
-  values. Strings longer than 256 characters are not retained. Capped distinct
-  counts are lower bounds; top values are not guaranteed global heavy hitters,
-  and group counts may be lower bounds when device summaries were capped.
-- Defaults bound processing to 10,000 records, 1,048,576 characters per record,
-  1,024 device streams (including the unknown bucket), 4,096 paths, 50,000
-  field/device pairs, 32 nesting levels and 128 distinct device field sets.
-  Exceeding structural limits fails explicitly; the message cap produces a
-  truncation warning. One lookahead record determines whether input was truncated.
-
-Profiling makes no AI calls and sends no sample content over the network.
-Profiles still contain device IDs and observed values: keep them local and
-review carefully before sharing. Shared fields are candidates for review;
-the planned generator will duplicate them into self-contained models, rather
-than creating external base-model references.
-
-Requires VS Code 1.90 or later. Run **WoT: Create Schema Folder** to create
-`wot/schemas` and `wot/models` in the selected workspace folder. These paths
-can be changed per workspace folder with `azure-iot-toolkit.wot.schemaFolder`
-and `azure-iot-toolkit.wot.modelFolder`; paths must remain workspace-relative.
-
-Thing Models use `*.tm.json`. The bundled official W3C schema provides offline
-validation, completion, and hover immediately on open. See
-[schema attribution](resources/wot/NOTICE.txt).
-This prototype authors Thing Models only, not Thing Descriptions or TM-to-TD output.
-Each generation supplies a fresh, unique absolute model ID (`urn:uuid:<UUID>`)
-in both Copilot and non-Copilot output. The converter keeps this caller-supplied
-ID deterministic, and Copilot must preserve it. Even if repair retries are
-exhausted, the saved model retains the baseline ID. Regenerating a model creates
-a new ID; retain the previous ID manually when updating an already registered model.
-For older generated files without an ID, add a unique absolute `id` (for example
-`"id": "urn:example:thermostat"`) or regenerate before uploading.
-
-Thing Models also receive live **WoT** error diagnostics on open, save, and
-while editing (debounced by 300 ms). Missing or invalid absolute IDs produce
-red squiggles and Problems entries; a missing ID is highlighted at the opening
-brace, and an invalid ID is highlighted at its value. This is an uploader
-compatibility rule, not a change to the bundled official W3C schema.
-The same live pass checks the TM schema, context, and type. Unrelated JSON
-files are not checked. Fixes clear the errors without regenerating the model.
-
-Save a draft-07 or 2020-12 JSON Schema in the schema folder. With that file
-active, run **WoT: Generate Thing Model (without Copilot)**. The deterministic
-converter opens `<modelFolder>/<schema-name>.tm.json` and offers a conversion
-report. Existing output prompts for overwrite or a numbered copy.
-Known measurements become observable read-only properties, state is read-only,
-settings are writable, and `alertActive` becomes an `alert` event. Asset and
-message metadata are suggested omissions, recorded in the report. Unknown
-fields stay read-only and are flagged for review. Units use plain strings.
-Local references are inlined; recursive or remote references and unsupported
-keywords are reported for manual review. No remote schema is fetched.
-
-## Generate using Copilot
-
-Creating or saving a JSON Schema in the schema folder offers **Generate Thing
-Model using Copilot?** once per file. Choose **Generate Thing Model** to send
-the schema and deterministic baseline to Copilot. The same flow is available
-from the file's Explorer context menu, editor title menu, and CodeLens.
-Only JSON Schemas inside the configured schema folder are eligible.
-
-Generation is cancellable and validates the response against the bundled
-schema, source-field coverage, model ID, and baseline types (including nested fields).
-Output is self-contained properties and event data; AI-added actions and
-referenced definitions are reported as unsupported.
-It allows at most two repair retries. If problems remain, the best parseable
-attempt is still opened with generation warnings in Problems and a **View
-report** action. If every response is malformed, the baseline is opened with
-an explicit warning instead. Dropped-field explanations stay in the report,
-not in the saved model. Generation warnings clear when the output is edited;
-the built-in JSON schema diagnostics continue to work.
-
-Copilot requires model access and consent. When unavailable, the extension
-explains the failure and offers the non-Copilot baseline; it does not silently
-substitute one. Set `azure-iot-toolkit.wot.ai.enabled` to `false` to hide Copilot
-entries. **Don't ask again** disables
-`azure-iot-toolkit.wot.promptOnNewSchema` for that workspace folder. **Not now**
-or dismissing the prompt suppresses repeat prompts for that file.
-No generation runs automatically, and telemetry never includes schema/model
-content. Templates, composition, reference resolution and live hub capture remain
-deferred beyond the M4 checkpoint.
-
-The default schema folder has a narrow `workspaceContains:wot/schemas/*.json`
-activation event. Custom schema folders rely on another activation trigger
-(including this extension's existing startup activation or a WoT command).
+**Paused after group 2.** Patch-aware conformance,
+immutable identity/export and device-assignment manifests are deferred.
+The JSON-Schema authoring flow and its commands/settings are retired.
+Re-import older four-table summaries to obtain the current five-table contract.
+The [P0-P2 findings](docs/wot-poc-findings.md) are a historical checkpoint;
+the complete real-data findings refresh is deferred to group 3.

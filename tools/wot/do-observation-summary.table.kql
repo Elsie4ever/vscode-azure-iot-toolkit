@@ -1,0 +1,136 @@
+let AnalysisWindow = 7d;
+let RawTelemetryTable = YourDOObservationTable
+    | where todatetime(todynamic(data).event_time) > ago(AnalysisWindow);
+// Results: (1) overview by event kind, (2) field report, (3) entity shapes, (4) components, (5) message shapes.
+// Twin change events (event_kind "lifecycle") are summarized under properties.reported / properties.desired;
+// other event kinds under payload.value. Telemetry sent by an IoT Plug and Play component (header
+// cloudEvents_iothubdtsubject) is summarized under "<component>/...", like twin components.
+// Keys starting with "$" are ignored. Nested objects are expanded to 3 levels.
+let IncludeTypedInFieldReport = true;
+let Observations = materialize(
+    RawTelemetryTable
+    | extend Body = todynamic(data)
+    | extend Component = tostring(column_ifexists("user_headers", dynamic(null)).cloudEvents_iothubdtsubject)
+    | extend ObservationBatch = iff(gettype(Body) == "array", Body, pack_array(Body))
+    | mv-expand Observation = ObservationBatch
+    | extend
+        EntityId = tostring(Observation.entity_id),
+        EntityTypeId = tostring(Observation.entity_type_id),
+        EventKind = tostring(Observation.event_kind),
+        Value = todynamic(Observation.payload.value)
+    | where isnotempty(EntityId)
+    | extend Component = iff(EventKind == "lifecycle", "", Component)
+    | project EntityId, EntityTypeId, EventKind, Component, Value);
+let Roots = materialize(
+    Observations
+    | extend Sections = iff(EventKind == "lifecycle",
+        pack_array(
+            bag_pack("source", "reported", "root", Value.properties.reported),
+            bag_pack("source", "desired", "root", Value.properties.desired)),
+        pack_array(bag_pack("source", EventKind, "root", iff(isempty(Component), Value, bag_pack(Component, Value)))))
+    | mv-expand Section = Sections
+    | extend Source = tostring(Section.source), Root = Section["root"]
+    | where gettype(Root) == "dictionary"
+    | project EntityId, EntityTypeId, Source, Component, Root);
+let Level1 =
+    Roots
+    | mv-expand Key = bag_keys(Root) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EntityTypeId, Source, Path = Key, Node = Root[Key];
+let Level2 =
+    Level1
+    | where gettype(Node) == "dictionary"
+    | mv-expand Key = bag_keys(Node) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EntityTypeId, Source, Path = strcat(Path, "/", Key), Node = Node[Key];
+let Level3 =
+    Level2
+    | where gettype(Node) == "dictionary"
+    | mv-expand Key = bag_keys(Node) to typeof(string)
+    | where isnotempty(Key) and not(Key startswith "$")
+    | project EntityId, EntityTypeId, Source, Path = strcat(Path, "/", Key), Node = Node[Key];
+let Leaves = materialize(
+    union
+        (Level1 | where gettype(Node) != "dictionary"),
+        (Level2 | where gettype(Node) != "dictionary"),
+        Level3
+    | extend RawType = gettype(Node)
+    | extend ObservedType = case(
+        RawType in ("long", "int", "real", "decimal", "double", "float"), "number",
+        RawType == "bool", "boolean",
+        RawType == "dictionary", "object",
+        RawType == "array", "array",
+        RawType));
+let Fields = Leaves | where not(Path == "__t" or Path endswith "/__t");
+let SourceTotals =
+    Roots
+    | where IncludeTypedInFieldReport or isempty(EntityTypeId)
+    | summarize SourceObservations = count(), SourceEntities = dcount(EntityId) by Source;
+let EntityInfo =
+    Observations
+    | summarize ObservationCount = count(), EntityTypeId = take_anyif(EntityTypeId, isnotempty(EntityTypeId)) by EntityId;
+Observations
+| summarize
+    Observations = count(),
+    Entities = dcount(EntityId),
+    TypedEntities = dcountif(EntityId, isnotempty(EntityTypeId)),
+    UntypedEntities = dcountif(EntityId, isempty(EntityTypeId)),
+    EntityTypeIds = make_set_if(EntityTypeId, isnotempty(EntityTypeId))
+  by EventKind;
+Fields
+| where IncludeTypedInFieldReport or isempty(EntityTypeId)
+| summarize
+    ObservedTypes = make_set(ObservedType),
+    RawTypes = make_set(RawType),
+    EntityCount = dcount(EntityId),
+    ObservationCount = count(),
+    DistinctValues = dcount(tostring(Node)),
+    MinValue = minif(todouble(Node), ObservedType == "number"),
+    MaxValue = maxif(todouble(Node), ObservedType == "number"),
+    SampleValues = make_set(tostring(Node), 5)
+  by Source, Path
+| join kind=inner SourceTotals on Source
+| project
+    Source,
+    Path,
+    ObservedType = strcat_array(array_sort_asc(ObservedTypes), " | "),
+    IntegerOnly = array_length(set_difference(RawTypes, dynamic(["long", "int"]))) == 0,
+    EntityCount,
+    EntityCoveragePct = round(100.0 * EntityCount / SourceEntities, 1),
+    ObservationCount,
+    ObservationCoveragePct = round(100.0 * ObservationCount / SourceObservations, 1),
+    DistinctValues,
+    MinValue,
+    MaxValue,
+    SampleValues
+| order by Source asc, Path asc;
+Fields
+| summarize Types = make_set(ObservedType) by EntityId, Source, Path
+| summarize SignatureParts = make_list(strcat(Source, ":", Path, ":", strcat_array(array_sort_asc(Types), "+"))) by EntityId
+| extend Shape = strcat_array(array_sort_asc(SignatureParts), "|"), FieldCount = array_length(SignatureParts)
+| join kind=inner EntityInfo on EntityId
+| summarize
+    EntityCount = dcount(EntityId),
+    UntypedEntityCount = dcountif(EntityId, isempty(EntityTypeId)),
+    ObservationCount = sum(ObservationCount),
+    ExistingEntityTypeIds = make_set_if(EntityTypeId, isnotempty(EntityTypeId)),
+    SampleUntypedEntities = make_set_if(EntityId, isempty(EntityTypeId), 5),
+    SampleTypedEntities = make_set_if(EntityId, isnotempty(EntityTypeId), 5),
+    FieldCount = take_any(FieldCount)
+  by Shape
+| order by EntityCount desc;
+union
+    (Leaves
+        | where (Path == "__t" or Path endswith "/__t") and tostring(Node) == "c"
+        | project EntityId, Source, Component = iff(Path == "__t", "(root)", substring(Path, 0, strlen(Path) - 4))),
+    (Roots | where isnotempty(Component) | project EntityId, Source, Component)
+| summarize EntityCount = dcount(EntityId), ObservationCount = count() by Source, Component
+| order by Source asc, Component asc;
+Observations
+| extend MessageRoot = iff(EventKind == "lifecycle", Value.properties.reported, Value)
+| where gettype(MessageRoot) == "dictionary"
+| extend MessageKeys = bag_keys(MessageRoot)
+| mv-apply Key = MessageKeys to typeof(string) on (where not(Key startswith "$") | summarize Keys = make_list(Key))
+| extend MessageShape = strcat_array(array_sort_asc(Keys), "|")
+| summarize Messages = count(), Entities = dcount(EntityId) by EventKind, Component, MessageShape
+| order by EventKind asc, Messages desc

@@ -1,0 +1,2168 @@
+{
+  "deviceTypes": [
+    {
+      "name": "Device S1",
+      "description": "Observed device shape S1; its device type and purpose require developer confirmation.",
+      "shapes": [
+        "S1"
+      ],
+      "deviceCount": 5,
+      "confidence": "low",
+      "evidence": "Exact field shape S1 covers 5 devices.",
+      "recommendation": {
+        "action": "create-new-model",
+        "existingTypeId": null,
+        "mainModelFile": "device-s1.tm.json",
+        "reason": "Create a model and reassign all devices in this shape, including devices carrying placeholder or unconfirmed types."
+      }
+    }
+  ],
+  "models": [
+    {
+      "file": "device-s1.tm.json",
+      "deviceType": "Device S1",
+      "role": "main",
+      "thingModel": {
+        "@context": "https://www.w3.org/2022/wot/td/v1.1",
+        "@type": "tm:ThingModel",
+        "id": "urn:contoso:do:model:device-s1:1",
+        "title": "Device S1",
+        "description": "Observed device shape S1; its device type and purpose require developer confirmation.",
+        "version": {
+          "model": "1.0.0"
+        },
+        "properties": {
+          "airQualityIndex": {
+            "type": "number",
+            "title": "Air Quality Index",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "alertActive": {
+            "type": "boolean",
+            "title": "Alert Active",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "batteryVoltage": {
+            "type": "number",
+            "title": "Battery Voltage",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "co2Level": {
+            "type": "number",
+            "title": "Co2 Level",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "gpsLocation": {
+            "type": "object",
+            "title": "Gps Location",
+            "description": "Observed measurement object; meaning requires developer review.",
+            "readOnly": true,
+            "observable": true,
+            "properties": {
+              "floor": {
+                "type": "integer",
+                "title": "Floor",
+                "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+                "readOnly": true
+              },
+              "lat": {
+                "type": "number",
+                "title": "Lat",
+                "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+                "readOnly": true
+              },
+              "lon": {
+                "type": "number",
+                "title": "Lon",
+                "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+                "readOnly": true
+              }
+            }
+          },
+          "humidity": {
+            "type": "number",
+            "title": "Humidity",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "noiseLevel": {
+            "type": "number",
+            "title": "Noise Level",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "operatingMode": {
+            "type": "string",
+            "title": "Operating Mode",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "pressure": {
+            "type": "number",
+            "title": "Pressure",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "signalStrength": {
+            "type": "integer",
+            "title": "Signal Strength",
+            "description": "Observed measurement field classified as diagnostic. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "uptime": {
+            "type": "integer",
+            "title": "Uptime",
+            "description": "Observed measurement field classified as counter. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "vibration": {
+            "type": "number",
+            "title": "Vibration",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "assetTag": {
+            "type": "string",
+            "title": "Asset Tag",
+            "description": "Observed reported field classified as identity. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "customerName": {
+            "type": "string",
+            "title": "Customer Name",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "firmwareVersion": {
+            "type": "string",
+            "title": "Firmware Version",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "installYear": {
+            "type": "integer",
+            "title": "Install Year",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "isOnline": {
+            "type": "boolean",
+            "title": "Is Online",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "lastCalibrated": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Calibrated",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "lastKnownStatus": {
+            "type": "string",
+            "title": "Last Known Status",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "lastKnownTemperature": {
+            "type": "number",
+            "title": "Last Known Temperature",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "lastReportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Reported At",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "maintenanceSchedule": {
+            "type": "object",
+            "title": "Maintenance Schedule",
+            "description": "Observed reported object; meaning requires developer review.",
+            "readOnly": true,
+            "observable": true,
+            "properties": {
+              "intervalDays": {
+                "type": "integer",
+                "title": "Interval Days",
+                "description": "Observed reported field classified as state. Meaning requires developer review.",
+                "readOnly": true
+              },
+              "lastServiceDate": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Last Service Date",
+                "description": "Observed reported field classified as state. Meaning requires developer review.",
+                "readOnly": true
+              }
+            }
+          },
+          "serialNumber": {
+            "type": "string",
+            "title": "Serial Number",
+            "description": "Observed reported field classified as identity. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "totalMessagesSent": {
+            "type": "integer",
+            "title": "Total Messages Sent",
+            "description": "Observed reported field classified as counter. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "warrantyExpiry": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Warranty Expiry",
+            "description": "Observed reported field classified as metadata. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          }
+        },
+        "links": [
+          {
+            "rel": "tm:submodel",
+            "href": "./device-s1-power-module.tm.json",
+            "instanceName": "powerModule"
+          },
+          {
+            "rel": "tm:submodel",
+            "href": "./device-s1-thermostat.tm.json",
+            "instanceName": "thermostat"
+          }
+        ]
+      }
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "deviceType": "Device S1",
+      "role": "component",
+      "thingModel": {
+        "@context": "https://www.w3.org/2022/wot/td/v1.1",
+        "@type": "tm:ThingModel",
+        "id": "urn:contoso:do:model:device-s1-power-module:1",
+        "title": "Power Module",
+        "description": "Observed component powerModule; its purpose requires developer confirmation.",
+        "version": {
+          "model": "1.0.0"
+        },
+        "properties": {
+          "current": {
+            "type": "number",
+            "title": "Current",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "powerConsumption": {
+            "type": "number",
+            "title": "Power Consumption",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "voltageRipple": {
+            "type": "number",
+            "title": "Voltage Ripple",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "batteryHealth": {
+            "type": "string",
+            "title": "Battery Health",
+            "description": "Observed reported field classified as diagnostic. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "chargeCycles": {
+            "type": "integer",
+            "title": "Charge Cycles",
+            "description": "Observed reported field classified as counter. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "powerSource": {
+            "type": "string",
+            "title": "Power Source",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          }
+        }
+      }
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "deviceType": "Device S1",
+      "role": "component",
+      "thingModel": {
+        "@context": "https://www.w3.org/2022/wot/td/v1.1",
+        "@type": "tm:ThingModel",
+        "id": "urn:contoso:do:model:device-s1-thermostat:1",
+        "title": "Thermostat",
+        "description": "Observed component thermostat; its purpose requires developer confirmation.",
+        "version": {
+          "model": "1.0.0"
+        },
+        "properties": {
+          "compressorLoad": {
+            "type": "number",
+            "title": "Compressor Load",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "fanSpeed": {
+            "type": "integer",
+            "title": "Fan Speed",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "targetTemperature": {
+            "type": "number",
+            "title": "Target Temperature",
+            "description": "Observed measurement field classified as measurement. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "ecoMode": {
+            "type": "boolean",
+            "title": "Eco Mode",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "scheduleEnabled": {
+            "type": "boolean",
+            "title": "Schedule Enabled",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          },
+          "setpoint": {
+            "type": "number",
+            "title": "Setpoint",
+            "description": "Observed reported field classified as state. Meaning requires developer review.",
+            "readOnly": true,
+            "observable": true
+          }
+        }
+      }
+    }
+  ],
+  "fieldClassifications": [
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "airQualityIndex",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "alertActive",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "batteryVoltage",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "co2Level",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "gpsLocation/floor",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "gpsLocation/lat",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "gpsLocation/lon",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "humidity",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "noiseLevel",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "operatingMode",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "powerModule/current",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "powerModule/powerConsumption",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "powerModule/voltageRipple",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "pressure",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "signalStrength",
+      "class": "diagnostic",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "status",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "temperature",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "thermostat/compressorLoad",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "thermostat/fanSpeed",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "thermostat/targetTemperature",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "timestamp",
+      "class": "message-metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "uptime",
+      "class": "counter",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "vibration",
+      "class": "measurement",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "assetTag",
+      "class": "identity",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "customerName",
+      "class": "metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "firmwareVersion",
+      "class": "metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "installYear",
+      "class": "metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "isOnline",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "lastCalibrated",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "lastKnownStatus",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "lastKnownTemperature",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "lastReportedAt",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "location",
+      "class": "metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "maintenanceSchedule/intervalDays",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "maintenanceSchedule/lastServiceDate",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "powerModule/batteryHealth",
+      "class": "diagnostic",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "powerModule/chargeCycles",
+      "class": "counter",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "powerModule/powerSource",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "serialNumber",
+      "class": "identity",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "tags",
+      "class": "metadata",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "thermostat/ecoMode",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "thermostat/scheduleEnabled",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "thermostat/setpoint",
+      "class": "state",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "totalMessagesSent",
+      "class": "counter",
+      "confidence": "low"
+    },
+    {
+      "deviceType": "Device S1",
+      "source": "reported",
+      "path": "warrantyExpiry",
+      "class": "metadata",
+      "confidence": "low"
+    }
+  ],
+  "interpretations": [
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "",
+      "aspect": "deviceType",
+      "value": "Device S1",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "",
+      "aspect": "title",
+      "value": "Device S1",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "",
+      "aspect": "description",
+      "value": "Observed device shape S1; its device type and purpose require developer confirmation.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/airQualityIndex",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/airQualityIndex",
+      "aspect": "title",
+      "value": "Air Quality Index",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/airQualityIndex",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/alertActive",
+      "aspect": "type",
+      "value": "boolean",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/alertActive",
+      "aspect": "title",
+      "value": "Alert Active",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/alertActive",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/batteryVoltage",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/batteryVoltage",
+      "aspect": "title",
+      "value": "Battery Voltage",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/batteryVoltage",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/co2Level",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/co2Level",
+      "aspect": "title",
+      "value": "Co2 Level",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/co2Level",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation",
+      "aspect": "type",
+      "value": "object",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation",
+      "aspect": "title",
+      "value": "Gps Location",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation",
+      "aspect": "description",
+      "value": "Observed measurement object; meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/floor",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/floor",
+      "aspect": "title",
+      "value": "Floor",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/floor",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lat",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lat",
+      "aspect": "title",
+      "value": "Lat",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lat",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lon",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lon",
+      "aspect": "title",
+      "value": "Lon",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/gpsLocation/properties/lon",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/humidity",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/humidity",
+      "aspect": "title",
+      "value": "Humidity",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/humidity",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/noiseLevel",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/noiseLevel",
+      "aspect": "title",
+      "value": "Noise Level",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/noiseLevel",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/operatingMode",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/operatingMode",
+      "aspect": "title",
+      "value": "Operating Mode",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/operatingMode",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/pressure",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/pressure",
+      "aspect": "title",
+      "value": "Pressure",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/pressure",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/signalStrength",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/signalStrength",
+      "aspect": "title",
+      "value": "Signal Strength",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/signalStrength",
+      "aspect": "description",
+      "value": "Observed measurement field classified as diagnostic. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/status",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/status",
+      "aspect": "title",
+      "value": "Status",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/status",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/temperature",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/temperature",
+      "aspect": "title",
+      "value": "Temperature",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/temperature",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/uptime",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/uptime",
+      "aspect": "title",
+      "value": "Uptime",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/uptime",
+      "aspect": "description",
+      "value": "Observed measurement field classified as counter. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/vibration",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/vibration",
+      "aspect": "title",
+      "value": "Vibration",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/vibration",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/assetTag",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/assetTag",
+      "aspect": "title",
+      "value": "Asset Tag",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/assetTag",
+      "aspect": "description",
+      "value": "Observed reported field classified as identity. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/customerName",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/customerName",
+      "aspect": "title",
+      "value": "Customer Name",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/customerName",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/firmwareVersion",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/firmwareVersion",
+      "aspect": "title",
+      "value": "Firmware Version",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/firmwareVersion",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/installYear",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/installYear",
+      "aspect": "title",
+      "value": "Install Year",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/installYear",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/isOnline",
+      "aspect": "type",
+      "value": "boolean",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/isOnline",
+      "aspect": "title",
+      "value": "Is Online",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/isOnline",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastCalibrated",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastCalibrated",
+      "aspect": "format",
+      "value": "date-time",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastCalibrated",
+      "aspect": "title",
+      "value": "Last Calibrated",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastCalibrated",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownStatus",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownStatus",
+      "aspect": "title",
+      "value": "Last Known Status",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownStatus",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownTemperature",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownTemperature",
+      "aspect": "title",
+      "value": "Last Known Temperature",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastKnownTemperature",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastReportedAt",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastReportedAt",
+      "aspect": "format",
+      "value": "date-time",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastReportedAt",
+      "aspect": "title",
+      "value": "Last Reported At",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/lastReportedAt",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/location",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/location",
+      "aspect": "title",
+      "value": "Location",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/location",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule",
+      "aspect": "type",
+      "value": "object",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule",
+      "aspect": "title",
+      "value": "Maintenance Schedule",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule",
+      "aspect": "description",
+      "value": "Observed reported object; meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/intervalDays",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/intervalDays",
+      "aspect": "title",
+      "value": "Interval Days",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/intervalDays",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/lastServiceDate",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/lastServiceDate",
+      "aspect": "format",
+      "value": "date-time",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/lastServiceDate",
+      "aspect": "title",
+      "value": "Last Service Date",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/maintenanceSchedule/properties/lastServiceDate",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/serialNumber",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/serialNumber",
+      "aspect": "title",
+      "value": "Serial Number",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/serialNumber",
+      "aspect": "description",
+      "value": "Observed reported field classified as identity. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/tags",
+      "aspect": "type",
+      "value": "array",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/tags",
+      "aspect": "title",
+      "value": "Tags",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/tags",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/tags/items",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/totalMessagesSent",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/totalMessagesSent",
+      "aspect": "title",
+      "value": "Total Messages Sent",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/totalMessagesSent",
+      "aspect": "description",
+      "value": "Observed reported field classified as counter. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/warrantyExpiry",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/warrantyExpiry",
+      "aspect": "format",
+      "value": "date-time",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/warrantyExpiry",
+      "aspect": "title",
+      "value": "Warranty Expiry",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/warrantyExpiry",
+      "aspect": "description",
+      "value": "Observed reported field classified as metadata. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "",
+      "aspect": "deviceType",
+      "value": "Device S1",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "",
+      "aspect": "title",
+      "value": "Power Module",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "",
+      "aspect": "description",
+      "value": "Observed component powerModule; its purpose requires developer confirmation.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/current",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/current",
+      "aspect": "title",
+      "value": "Current",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/current",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerConsumption",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerConsumption",
+      "aspect": "title",
+      "value": "Power Consumption",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerConsumption",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/voltageRipple",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/voltageRipple",
+      "aspect": "title",
+      "value": "Voltage Ripple",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/voltageRipple",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/batteryHealth",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/batteryHealth",
+      "aspect": "title",
+      "value": "Battery Health",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/batteryHealth",
+      "aspect": "description",
+      "value": "Observed reported field classified as diagnostic. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/chargeCycles",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/chargeCycles",
+      "aspect": "title",
+      "value": "Charge Cycles",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/chargeCycles",
+      "aspect": "description",
+      "value": "Observed reported field classified as counter. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerSource",
+      "aspect": "type",
+      "value": "string",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerSource",
+      "aspect": "title",
+      "value": "Power Source",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-power-module.tm.json",
+      "pointer": "/properties/powerSource",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "",
+      "aspect": "deviceType",
+      "value": "Device S1",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "",
+      "aspect": "title",
+      "value": "Thermostat",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "",
+      "aspect": "description",
+      "value": "Observed component thermostat; its purpose requires developer confirmation.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/compressorLoad",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/compressorLoad",
+      "aspect": "title",
+      "value": "Compressor Load",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/compressorLoad",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/fanSpeed",
+      "aspect": "type",
+      "value": "integer",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/fanSpeed",
+      "aspect": "title",
+      "value": "Fan Speed",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/fanSpeed",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/targetTemperature",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/targetTemperature",
+      "aspect": "title",
+      "value": "Target Temperature",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/targetTemperature",
+      "aspect": "description",
+      "value": "Observed measurement field classified as measurement. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/ecoMode",
+      "aspect": "type",
+      "value": "boolean",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/ecoMode",
+      "aspect": "title",
+      "value": "Eco Mode",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/ecoMode",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/scheduleEnabled",
+      "aspect": "type",
+      "value": "boolean",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/scheduleEnabled",
+      "aspect": "title",
+      "value": "Schedule Enabled",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/scheduleEnabled",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/setpoint",
+      "aspect": "type",
+      "value": "number",
+      "confidence": "high",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/setpoint",
+      "aspect": "title",
+      "value": "Setpoint",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    },
+    {
+      "file": "device-s1-thermostat.tm.json",
+      "pointer": "/properties/setpoint",
+      "aspect": "description",
+      "value": "Observed reported field classified as state. Meaning requires developer review.",
+      "confidence": "low",
+      "evidence": "Observed structure of S1; names and source are evidence, not a specification.",
+      "alternatives": []
+    }
+  ],
+  "suggestions": [
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/customerName",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/firmwareVersion",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/installYear",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/location",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/tags",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    },
+    {
+      "file": "device-s1.tm.json",
+      "pointer": "/properties/warrantyExpiry",
+      "kind": "exclude",
+      "proposedValue": true,
+      "confidence": "low",
+      "rationale": "Review whether this field belongs in the device model.",
+      "evidence": "Field name and source only."
+    }
+  ],
+  "excluded": [
+    {
+      "deviceType": "Device S1",
+      "source": "measurement",
+      "path": "timestamp",
+      "class": "message-metadata",
+      "reason": "Message envelope metadata; review exclusion."
+    }
+  ],
+  "questions": [
+    "What is the purpose of S1, and what units and meanings should its fields have?"
+  ]
+}

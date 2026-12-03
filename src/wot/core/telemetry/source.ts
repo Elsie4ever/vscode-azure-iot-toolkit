@@ -5,7 +5,7 @@ import { createReadStream } from "fs";
 import * as path from "path";
 import { Cancellation, checkCancellation } from "../output";
 
-export type SampleFormat = "auto" | "json" | "jsonl";
+export type SampleFormat = "auto" | "json" | "jsonl" | "csv";
 
 export interface TelemetrySource {
     name: string;
@@ -29,6 +29,10 @@ export async function* readSampleRecords(
 ): AsyncIterable<unknown> {
     if (!Number.isInteger(maxRecordCharacters) || maxRecordCharacters < 1) {
         throw new Error("The telemetry record size limit must be a positive integer.");
+    }
+    if (format === "csv") {
+        yield* readCsvRecords(chunks, token, maxRecordCharacters);
+        return;
     }
     let mode: SampleFormat = format;
     let started = false;
@@ -124,14 +128,115 @@ export async function* readSampleRecords(
     }
 }
 
+/** Header names of device data summary tables, which belong to Import Device Data Summary rather than sample import. */
+const summaryColumns = [["Source", "Path", "ObservedType"], ["EventKind", "Observations", "Entities"], ["Shape", "EntityCount"]];
+
+/**
+ * Streams CSV exports (for example Fabric Eventhouse "data,headers,user_headers" or flattened DO Observation columns).
+ * Each row becomes an object keyed by the header; cells holding a JSON object or array are parsed.
+ */
+async function* readCsvRecords(chunks: AsyncIterable<string>, token: Cancellation, maxRecordCharacters: number): AsyncIterable<unknown> {
+    let header: string[] | undefined;
+    let row: string[] = [];
+    let cell = "";
+    let quoted = false;
+    let quotePending = false;
+    let closed = false;
+    let skipLineFeed = false;
+    let first = true;
+    let record = 0;
+    let size = 0;
+    const toRecord = (cells: string[]): unknown => {
+        if (!header) {
+            if (cells.some((name) => !name.trim()) || new Set(cells).size !== cells.length) {
+                throw new Error("The CSV header must name every column exactly once.");
+            }
+            if (summaryColumns.some((names) => names.every((name) => cells.includes(name)))) {
+                throw new Error("This CSV is a device data summary table, not observation samples. Use Azure IoT Hub: Import Device Data Summary.");
+            }
+            header = cells;
+            return undefined;
+        }
+        record++;
+        if (cells.length !== header.length) {
+            throw new Error(`CSV record ${record} has ${cells.length} columns; the header has ${header.length}.`);
+        }
+        const value: { [name: string]: unknown } = Object.create(null);
+        header.forEach((name, index) => {
+            const text = cells[index];
+            const trimmed = text.trim();
+            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                try { value[name] = JSON.parse(trimmed); }
+                // JSON.parse error messages can include raw customer values.
+                catch { throw new Error(`Invalid JSON in CSV column "${name}" at record ${record}.`); }
+            } else {
+                value[name] = text;
+            }
+        });
+        return value;
+    };
+    const endRow = (): unknown => {
+        row.push(cell);
+        const cells = row;
+        row = []; cell = ""; closed = false; size = 0;
+        return cells.length === 1 && cells[0] === "" ? undefined : toRecord(cells);
+    };
+    for await (const chunk of chunks) {
+        checkCancellation(token);
+        for (const character of chunk) {
+            if (first) {
+                first = false;
+                if (character === "\uFEFF") { continue; }
+            }
+            if (skipLineFeed) {
+                skipLineFeed = false;
+                if (character === "\n") { continue; }
+            }
+            if (quotePending) {
+                quotePending = false;
+                if (character === '"') { cell += '"'; continue; }
+                quoted = false;
+                closed = true;
+            }
+            if (quoted) {
+                if (character === '"') { quotePending = true; } else { cell += character; }
+            } else if (character === ",") {
+                row.push(cell); cell = ""; closed = false;
+            } else if (character === "\n" || character === "\r") {
+                skipLineFeed = character === "\r";
+                const value = endRow();
+                if (value !== undefined) { checkCancellation(token); yield value; }
+                continue;
+            } else if (character === '"' && !cell && !closed) {
+                quoted = true;
+            } else {
+                if (closed || character === '"') { throw new Error(`Invalid quoted CSV cell at record ${record + 1}.`); }
+                cell += character;
+            }
+            if (++size > maxRecordCharacters) {
+                throw new Error(`Telemetry record ${record + 1} exceeds the ${maxRecordCharacters} character size limit.`);
+            }
+        }
+    }
+    checkCancellation(token);
+    if (quoted && !quotePending) { throw new Error(`Incomplete quoted CSV cell at record ${record + 1}.`); }
+    if (quotePending) { closed = true; }
+    if (cell || row.length || closed) {
+        const value = endRow();
+        if (value !== undefined) { yield value; }
+    }
+    if (!header) { throw new Error("The telemetry sample file is empty."); }
+}
+
 export function fileTelemetrySource(filePath: string, format: SampleFormat = "auto"): TelemetrySource {
+    const resolved = format === "auto" && /\.csv$/i.test(filePath) ? "csv" : format;
     return {
         name: path.basename(filePath),
         async *records(token) {
             const stream = createReadStream(filePath, { encoding: "utf8", highWaterMark: 64 * 1024 });
             try {
                 const chunks: AsyncIterable<string> = stream;
-                yield* readSampleRecords(chunks, token, format);
+                yield* readSampleRecords(chunks, token, resolved);
             } finally {
                 stream.destroy();
             }

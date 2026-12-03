@@ -1,0 +1,24 @@
+[
+  {
+    "data": { "entity_id": "urn:example:device:component", "event_kind": "measurement", "event_time": "2026-11-12T00:00:00Z", "payload": { "value": { "temperature": 22, "$metadata": { "ignored": "private-metadata" } } } },
+    "headers": { "secret": "private-header" },
+    "user_headers": { "cloudEvents_iothubdtsubject": "thermostat", "cloudEvents_source": "private-source" }
+  },
+  {
+    "data": "{\"entity_id\":\"urn:example:device:component\",\"event_kind\":\"measurement\",\"event_time\":\"2026-11-12T00:00:10Z\",\"payload\":{\"value\":{\"fanSpeed\":2}}}",
+    "headers": { "secret": "private-header" },
+    "user_headers": { "cloudEvents_iothubdtsubject": "thermostat", "secret": "private-header" }
+  },
+  {
+    "data": { "entity_id": "urn:example:device:component", "event_kind": "measurement", "event_time": "2026-11-12T00:00:20Z", "payload": { "value": { "temperature": 21 } } },
+    "user_headers": { "cloudEvents_source": "private-source" }
+  },
+  {
+    "data": { "entity_id": "urn:example:device:component", "event_kind": "lifecycle", "event_time": "2026-11-12T00:00:30Z", "payload": { "value": { "properties": { "reported": { "thermostat": { "__t": "c", "setpoint": 23 }, "$version": 1 } } } } },
+    "user_headers": { "cloudEvents_iothubdtsubject": "private-not-telemetry" }
+  },
+  {
+    "data": { "entity_id": "urn:example:device:component", "event_kind": "lifecycle", "event_time": "2026-11-12T00:00:40Z", "payload": { "value": { "properties": { "reported": { "thermostat": { "__t": "c", "fanSpeed": 3 } } } } } },
+    "headers": { "secret": "private-header" }
+  }
+]

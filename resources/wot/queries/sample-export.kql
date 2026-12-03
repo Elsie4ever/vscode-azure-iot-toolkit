@@ -1,0 +1,52 @@
+// Export a balanced DO Observation sample from Fabric for WoT Thing Model authoring in VS Code.
+// 1. Replace YourDOObservationTable with your Eventhouse table (for example the accelerator's TelemetryRaw… or
+//    PropertiesRaw… table). Run once per table to collect both telemetry and device-twin samples.
+// 2. Run the query, then export the result as CSV (or JSON).
+// 3. In VS Code, use "Add samples" in the Device Data Summary editor, or Azure IoT Hub: Import Device Data Samples.
+// How the sample is chosen:
+// - A device is its entity_id, or its IoT Hub device ID (from the headers) when entity_id is empty.
+// - Messages are balanced per device, data kind, Plug and Play component and message layout (the set of field names
+//   in the message), so a busy message type cannot crowd out a rare one, and one busy device cannot dominate.
+// - In each group the newest message of every day comes first, then the second newest, and so on, so the sample
+//   spreads over the whole window instead of only the last minutes.
+// Outputs the DO Observation plus only the component and device ID headers (no other headers or Eventstream columns).
+let AnalysisWindow = 7d;
+let PerLayout = 20;           // per device, data kind, component and message layout
+let PerDeviceAndKind = 100;   // per device, data kind and component, across layouts (the first message of each layout is always kept)
+let MaxEntities = 200;
+let UntypedOnly = false;
+let Observations =
+    YourDOObservationTable
+    | extend Body = todynamic(data), Headers = column_ifexists("headers", dynamic(null)), UserHeaders = column_ifexists("user_headers", dynamic(null))
+    | extend Component = tostring(UserHeaders.cloudEvents_iothubdtsubject)
+    | extend DeviceId = case(
+        isnotempty(tostring(UserHeaders.cloudEvents_subject)), tostring(UserHeaders.cloudEvents_subject),
+        isnotempty(tostring(UserHeaders.cloudEvents_deviceid)), tostring(UserHeaders.cloudEvents_deviceid),
+        tostring(Headers.IoTConnectionDeviceId))
+    | extend ObservationBatch = iff(gettype(Body) == "array", Body, pack_array(Body))
+    | mv-expand Observation = ObservationBatch
+    | extend
+        EntityId = iff(isnotempty(tostring(Observation.entity_id)), tostring(Observation.entity_id), DeviceId),
+        EntityTypeId = tostring(Observation.entity_type_id),
+        EventKind = tostring(Observation.event_kind),
+        EventTime = todatetime(Observation.event_time)
+    | where isnotempty(EntityId) and EventTime > ago(AnalysisWindow)
+    | where not(UntypedOnly) or isempty(EntityTypeId)
+    | extend Layout = hash(strcat_array(array_sort_asc(set_union(extract_all(@'"([^"\\]+)"\s*:', tostring(Observation.payload.value)), dynamic([]))), "|")),
+        Day = bin(EventTime, 1d);
+let SelectedEntities = Observations | distinct EntityId | take MaxEntities;
+Observations
+| where EntityId in (SelectedEntities)
+| order by EntityId asc, EventKind asc, Component asc, Layout asc, Day asc, EventTime desc
+| extend DayRank = row_number(1, prev(EntityId) != EntityId or prev(EventKind) != EventKind or prev(Component) != Component
+    or prev(Layout) != Layout or prev(Day) != Day)
+| where DayRank <= PerLayout
+| order by EntityId asc, EventKind asc, Component asc, Layout asc, DayRank asc, EventTime desc
+| extend LayoutRank = row_number(1, prev(EntityId) != EntityId or prev(EventKind) != EventKind or prev(Component) != Component or prev(Layout) != Layout)
+| where LayoutRank <= PerLayout
+| order by EntityId asc, EventKind asc, Component asc, LayoutRank asc, EventTime desc
+| extend Rank = row_number(1, prev(EntityId) != EntityId or prev(EventKind) != EventKind or prev(Component) != Component)
+| where Rank <= PerDeviceAndKind or LayoutRank == 1   // every layout a device sent in the window keeps at least one message
+| project
+    data = bag_remove_keys(Observation, dynamic(["EventProcessedUtcTime", "PartitionId", "EventEnqueuedUtcTime", "EventHub", "User"])),
+    user_headers = bag_pack("cloudEvents_iothubdtsubject", Component, "cloudEvents_subject", DeviceId)

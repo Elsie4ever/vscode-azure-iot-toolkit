@@ -680,5 +680,42 @@
       "EntityCount": 6,
       "ObservationCount": 180
     }
+  ],
+  "messageShapes": [
+    {
+      "EventKind": "lifecycle",
+      "Component": "",
+      "MessageShape": "assetTag|customerName|firmwareVersion|installYear|isOnline|lastCalibrated|lastKnownStatus|lastKnownTemperature|lastReportedAt|location|maintenanceSchedule|serialNumber|tags|thermostat|totalMessagesSent|warrantyExpiry",
+      "Messages": 180,
+      "Entities": 6
+    },
+    {
+      "EventKind": "lifecycle",
+      "Component": "",
+      "MessageShape": "powerModule",
+      "Messages": 180,
+      "Entities": 6
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "",
+      "MessageShape": "batteryVoltage|co2Level|humidity|msgCount|pressure|temperature",
+      "Messages": 320,
+      "Entities": 5
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "",
+      "MessageShape": "isOnline|operatingMode|temperature|weldCurrent",
+      "Messages": 163,
+      "Entities": 3
+    },
+    {
+      "EventKind": "measurement",
+      "Component": "",
+      "MessageShape": "arcVoltage|isOnline|operatingMode|temperature|weldCurrent",
+      "Messages": 80,
+      "Entities": 1
+    }
   ]
 }

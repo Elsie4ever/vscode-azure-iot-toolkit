@@ -1,5 +1,9 @@
 # WoT DO Observation P0-P2 findings
 
+> Historical checkpoint captured in `ff1f592`. The groups 1-2 update supersedes
+> the defaults below; see the README for the current DO-only flow. The full
+> real-Fabric-data findings and decisions refresh is deferred to group 3.
+
 ## Implemented and verified
 
 - Local, streaming Eventhouse `data` rows, bare DO JSON/JSONL and raw IoT Hub
@@ -20,7 +24,7 @@
   provenance. Imported full-membership claims are discarded.
 - Real VS Code host tests exercise import/save/open, no-overwrite copies,
   per-root settings, the legacy model-folder alias, and offline DO schema diagnostics.
-  DO documents do not receive the old telemetry profile schema.
+  DO documents do not receive the old telemetry summary schema.
 
 ## Contract details and limits
 
@@ -30,9 +34,9 @@
 - The reference's source/path/type signatures and depth-three traversal are retained.
   Arrays are leaves. No automatic related-shape merge is performed.
 - Sample entity lists (at most five) are not complete membership. Local untruncated
-  sample profiles retain observed membership, not a claim about the full fleet.
-  Any truncation and every profile-only import marks membership incomplete.
-- Profile import limits each file to 20 MiB. Streaming profiling defaults to 1000
+  sample summaries retain observed membership, not a claim about the full fleet.
+  Any truncation and every summary-only import marks membership incomplete.
+- Summary import limits each file to 20 MiB. Streaming summarizing defaults to 1000
   records per file and has hard limits of 100000 total records, 4096 entities,
   4096 fields, 50000 field/entity pairs, 10000 distinct values per field and
   128 shapes for pairwise related comparisons. Resource excess is an error.
@@ -70,4 +74,4 @@
   patch-aware conformance, immutable export, assignment manifests and DPS snippets
   remain deferred. Existing legacy generation is not the new DO implementation.
 
-**Checkpoint:** pause after P2 to review the resulting profiles before proceeding.
+**Checkpoint:** pause after P2 to review the resulting summaries before proceeding.

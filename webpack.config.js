@@ -192,4 +192,19 @@ const welcomeConfig = {
         },
       },
 }
-module.exports = [extensionConfig, simulatorConfig, welcomeConfig];
+const summaryViewConfig = {
+    entry: './resources/wot/summary-view/main.js',
+    target: 'web',
+    output: {
+        path: path.resolve(__dirname, 'resources', 'wot', 'summary-view', 'scripts'),
+        filename: 'summary-view.js',
+    },
+    devtool: 'source-map',
+    resolve: {
+        extensions: ['.js'],
+    },
+    performance: {
+        hints: false
+    },
+}
+module.exports = [extensionConfig, simulatorConfig, welcomeConfig, summaryViewConfig];

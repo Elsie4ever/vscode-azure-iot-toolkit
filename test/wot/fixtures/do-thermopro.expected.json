@@ -435,5 +435,21 @@
       "EntityCount": 5,
       "ObservationCount": 50
     }
+  ],
+  "messageShapes": [
+    {
+      "EventKind": "lifecycle",
+      "Component": "",
+      "MessageShape": "assetTag|customerName|firmwareVersion|installYear|isOnline|lastCalibrated|lastKnownStatus|lastKnownTemperature|lastReportedAt|location|maintenanceSchedule|serialNumber|tags|thermostat|totalMessagesSent|warrantyExpiry",
+      "Messages": 50,
+      "Entities": 5
+    },
+    {
+      "EventKind": "lifecycle",
+      "Component": "",
+      "MessageShape": "powerModule",
+      "Messages": 50,
+      "Entities": 5
+    }
   ]
 }
