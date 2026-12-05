@@ -55,7 +55,10 @@ model diagnostics. Never commit raw customer exports or output summaries.
 
 The summary editor's webview script is `resources/wot/summary-view/main.js` (plain DOM, no UI
 libraries; bundled by `npm run webpack` into the ignored `scripts/` folder). Its view model is built by
-`src/wot/core/summary/view.ts`, which has core tests. The extension host tests load the webpacked
+`src/wot/core/summary/view.ts`, which has core tests; the developer's edits are applied by
+`src/wot/core/summary/decisions.ts`, and authoring rules shared with generation live in `src/wot/core/summary/rules.ts`.
+Messages between each panel and its webview (types and the parsers that validate them) are in
+`src/wot/core/messages/`; change the contract there and in the page's `main.js` together. The extension host tests load the webpacked
 `dist/extension`, so always run `npm run webpack` after changes and before `npm run test:wot`.
 
 The prompt template and dataset expectations are bundled for explicit prompt experiments:

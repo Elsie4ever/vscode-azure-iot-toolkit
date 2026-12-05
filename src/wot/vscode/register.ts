@@ -3,7 +3,8 @@
 
 import * as vscode from "vscode";
 import { createWotFolders } from "./folders";
-import { loadValidator, reportCommandError } from "./common";
+import { reportCommandError } from "./common";
+import { loadValidator } from "./schemas";
 import { ModelDiagnostics } from "./validation";
 import { generateDoModels } from "./doGeneration";
 import { ModelHints } from "./modelHints";

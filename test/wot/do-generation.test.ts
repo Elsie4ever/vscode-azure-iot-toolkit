@@ -619,7 +619,7 @@ suite("DO generic generation contract", () => {
         const prompts: string[] = [], progress: string[] = [];
         const result = await generateDoReply(many, context, validateModel, source, async prompt => { prompts.push(prompt); return answer(prompt); }, undefined,
             message => progress.push(message));
-        assert.deepStrictEqual([result.source, result.attempts, result.described, result.fields, result.failures], ["copilot", 2, 100, 100, []]);
+        assert.deepStrictEqual([result.source, result.attempts, result.described, result.fields, result.failures.map(failure => failure.message)], ["copilot", 2, 100, 100, []]);
         assert.ok(prompts.every(prompt => prompt.includes("# REFERENCE EXAMPLE (not the developer's data)")));
         assert.deepStrictEqual(progress, ["Part 1 of 2: Copilot is describing 50 fields", "Part 2 of 2: Copilot is describing 50 fields"]);
         assert.deepStrictEqual([property(result.reply, "value70").title, property(result.reply, "value70").unit], ["Described F71", "volt"]);
@@ -635,30 +635,30 @@ suite("DO generic generation contract", () => {
         assert.strictEqual(result.attempts, 5);
         assert.ok(seen[1].includes("# REPAIR") && seen[1].includes("reply.device-identifiers.forbidden") && !seen[1].includes("secret:customer"));
         assert.strictEqual(result.described, 50);
-        assert.deepStrictEqual(result.failures, ["Copilot described 50 of 100 fields; the others keep rule-based titles and descriptions.",
+        assert.deepStrictEqual(result.failures.map(failure => failure.message), ["Copilot described 50 of 100 fields; the others keep rule-based titles and descriptions.",
             "Copilot's answer for part 2 could not be used (reply.json.invalid)."]);
         assert.strictEqual(property(result.reply, "value70").title, "Value70");
-        assert.ok(!result.failures.join(" ").includes("customer-specific"));
+        assert.ok(!result.failures.map(failure => failure.message).join(" ").includes("customer-specific"));
     });
     test("if the first part never works, later parts are not asked and the draft is deterministic", async () => {
         let calls = 0;
         const result = await generateDoReply(many, context, validateModel, source, async () => { calls++; return "invalid"; });
         assert.deepStrictEqual([calls, result.attempts, result.source, result.described], [3, 3, "deterministic", 0]);
         assert.deepStrictEqual(validateDoReply(result.reply, many, context, validateModel).errors, []);
-        assert.deepStrictEqual(result.failures, ["Copilot's answer for part 1 could not be used (reply.json.invalid)."]);
+        assert.deepStrictEqual(result.failures, [{ code: "answer-unusable", message: "Copilot's answer for part 1 could not be used (reply.json.invalid)." }]);
     });
     test("provider unavailable and request failures are explicit and safe; failures stop further parts", async () => {
         const unavailable = await generateDoReply(basic, context, validateModel, source);
-        assert.deepStrictEqual([unavailable.attempts, unavailable.failures], [0, [copilotUnavailable]]);
+        assert.deepStrictEqual([unavailable.attempts, unavailable.failures], [0, [{ code: "copilot-unavailable", message: copilotUnavailable }]]);
         const failure = await generateDoReply(basic, context, validateModel, source, async () => { throw new Error("urn:azureiot:adr:private:secret"); });
-        assert.deepStrictEqual([failure.source, failure.failures], ["deterministic", ["Copilot could not complete the request."]]);
+        assert.deepStrictEqual([failure.source, failure.failures], ["deterministic", [{ code: "request-failed", message: "Copilot could not complete the request." }]]);
         let calls = 0;
         const limited = await generateDoReply(many, context, validateModel, source, async prompt => {
             if (++calls === 2) { throw new RequestFailure("Copilot did not answer within 3 minutes."); }
             return answer(prompt);
         });
         assert.deepStrictEqual([limited.source, calls, limited.described], ["copilot", 2, 50]);
-        assert.ok(limited.failures.includes("Copilot did not answer within 3 minutes."));
+        assert.ok(limited.failures.some(item => item.code === "request-failed" && item.message === "Copilot did not answer within 3 minutes."));
     });
     test("cancellation propagates before requests, during response, and provider cancellation", async () => {
         await assert.rejects(generateDoReply(basic, context, validateModel, source, undefined, { isCancellationRequested: true }), GenerationCancelled);

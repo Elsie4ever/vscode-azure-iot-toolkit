@@ -3,85 +3,26 @@
 
 import { randomBytes } from "crypto";
 import * as vscode from "vscode";
-import { draftWithTargets, FieldTarget } from "../core/ai/doGeneration";
-import { isObject } from "../core/detect";
+import { draftWithTargets } from "../core/ai/doGeneration";
+import { parseSummaryEditorRequest as parseMessage, SummaryEditorRequest as ViewMessage, SummaryEditorUpdate } from "../core/messages/summaryEditor";
+import { fieldKey } from "../core/ai/enrichment";
 import { ExactImport, withExactRanges } from "../core/summary/exact";
-import { DeviceTypeDecision, FieldClass, fieldClasses } from "../core/summary/model";
+import { FieldClass } from "../core/summary/model";
 import { isStatisticsRows, recordsFromText } from "../core/telemetry/paste";
-import { buildSummaryView, withAffordance, withClassification, withDeviceTypes, withFieldContext, withIncluded, withInstructions, withNullable } from "../core/summary/view";
+import { withAffordance, withClassification, withDeviceTypes, withFieldContext, withIncluded, withInstructions, withNullable } from "../core/summary/decisions";
+import { FieldTarget } from "../core/summary/target";
+import { buildSummaryView } from "../core/summary/view";
 import { ModelValidator } from "../core/validate";
-import { loadValidator } from "./common";
-import { addSamplesToSummary, dataSummaryCodec } from "./doImport";
+import { addSamplesToSummary } from "./doImport";
 import { exportQueryText, FabricContext, isStatisticsFile, readFileRecords, saveSampleRows, statisticsQueryText, storedExport, twinTable } from "./fabric";
 import { chooseWorkspace, configurationSection } from "./folders";
+import { dataSummaryCodec, loadValidator } from "./schemas";
 
 export const summaryEditorViewType = "azure-iot-toolkit.wot.dataSummaryEditor";
 type Context = Pick<vscode.ExtensionContext, "extensionUri" | "subscriptions"> & FabricContext;
 type Codec = Awaited<ReturnType<typeof dataSummaryCodec>>;
 
-/** Messages the webview may send; anything else is ignored. */
-export type ViewMessage =
-    | { type: "ready" }
-    | { type: "classify"; source: string; path: string; value: FieldClass | null }
-    | { type: "setIncluded"; source: string; path: string; included: boolean }
-    | { type: "setContext"; source: string; path: string; unit: string; description: string }
-    | { type: "setDeviceTypes"; groups: DeviceTypeDecision[] }
-    | { type: "setInstructions"; text: string }
-    | { type: "setNullable"; source: string; path: string; allowed: boolean }
-    | { type: "setAffordance"; source: string; path: string; kind: "property" | "event" }
-    | { type: "generate"; copilot: boolean }
-    | { type: "addSamples" }
-    | { type: "copyQuery" }
-    | { type: "openText" }
-    | { type: "copyTwinQuery"; devices: string[] }
-    | { type: "exactRanges" }
-    | { type: "importStatistics" }
-    | { type: "pasteRows" }
-    | { type: "dropUris"; uris: string[] }
-    | { type: "dropText"; name: string; text: string };
-
-const text = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
-
-export function parseMessage(value: unknown): ViewMessage | undefined {
-    if (!isObject(value)) { return undefined; }
-    if (["ready", "openText", "addSamples", "copyQuery", "exactRanges", "importStatistics", "pasteRows"].includes(value.type as string)) {
-        return { type: value.type as "ready" };
-    }
-    if (value.type === "copyTwinQuery" && Array.isArray(value.devices) && value.devices.length <= 1000 && value.devices.every((id) => text(id, 256))) {
-        return { type: "copyTwinQuery", devices: value.devices as string[] };
-    }
-    if (value.type === "dropUris" && Array.isArray(value.uris) && value.uris.length <= 100 && value.uris.every((uri) => text(uri, 4096))) {
-        return { type: "dropUris", uris: value.uris as string[] };
-    }
-    if (value.type === "dropText" && text(value.name, 260) && text(value.text, 50 * 1024 * 1024)) { return { type: "dropText", name: value.name, text: value.text }; }
-    if (value.type === "generate" && typeof value.copilot === "boolean") { return { type: "generate", copilot: value.copilot }; }
-    if (value.type === "classify" && text(value.source, 200) && text(value.path, 2000) &&
-        (value.value === null || fieldClasses.includes(value.value as FieldClass))) {
-        return { type: "classify", source: value.source, path: value.path, value: value.value as FieldClass | null };
-    }
-    if (value.type === "setIncluded" && text(value.source, 200) && text(value.path, 2000) && typeof value.included === "boolean") {
-        return { type: "setIncluded", source: value.source, path: value.path, included: value.included };
-    }
-    if (value.type === "setContext" && text(value.source, 200) && text(value.path, 2000) && text(value.unit, 100) && text(value.description, 1000)) {
-        return { type: "setContext", source: value.source, path: value.path, unit: value.unit, description: value.description };
-    }
-    if (value.type === "setInstructions" && text(value.text, 2000)) { return { type: "setInstructions", text: value.text }; }
-    if (value.type === "setNullable" && text(value.source, 200) && text(value.path, 2000) && typeof value.allowed === "boolean") {
-        return { type: "setNullable", source: value.source, path: value.path, allowed: value.allowed };
-    }
-    if (value.type === "setAffordance" && text(value.source, 200) && text(value.path, 2000) && (value.kind === "property" || value.kind === "event")) {
-        return { type: "setAffordance", source: value.source, path: value.path, kind: value.kind };
-    }
-    const optional = (item: unknown, max: number): boolean => item === undefined || text(item, max);
-    if (value.type === "setDeviceTypes" && Array.isArray(value.groups) && value.groups.length <= 512 && value.groups.every((group) =>
-        isObject(group) && text(group.name, 100) && Array.isArray(group.shapes) && group.shapes.length <= 512 &&
-        group.shapes.every((shape) => text(shape, 1024 * 1024)) && optional(group.title, 200) && optional(group.description, 2000) && optional(group.id, 300))) {
-        return { type: "setDeviceTypes", groups: (value.groups as DeviceTypeDecision[]).map((group) => ({ name: group.name, shapes: [...group.shapes],
-            ...(group.title !== undefined ? { title: group.title } : {}), ...(group.description !== undefined ? { description: group.description } : {}),
-            ...(group.id !== undefined ? { id: group.id } : {}) })) };
-    }
-    return undefined;
-}
+export { parseMessage, ViewMessage };
 
 export function summaryViewHtml(webview: vscode.Webview, root: vscode.Uri): string {
     const nonce = randomBytes(16).toString("base64");
@@ -94,6 +35,8 @@ export function summaryViewHtml(webview: vscode.Webview, root: vscode.Uri): stri
 <body><div id="app" aria-live="polite">Loading device data summary…</div>
 <script nonce="${nonce}" src="${script}"></script></body></html>`;
 }
+
+const send = (panel: vscode.WebviewPanel, message: SummaryEditorUpdate): Thenable<boolean> => panel.webview.postMessage(message);
 
 /** Records a change to the developer decisions as a normal, undoable document edit. */
 async function replaceDocument(document: vscode.TextDocument, text: string): Promise<void> {
@@ -157,9 +100,9 @@ export class DataSummaryEditorProvider implements vscode.CustomTextEditorProvide
                             instructions: "", includeDeviceNames: false }, validator).targets;
                     }
                 } catch { targets = []; }
-                void panel.webview.postMessage({ type: "view", view: buildSummaryView(summary, confirmed, targets, organization) });
+                void send(panel, { type: "view", view: buildSummaryView(summary, confirmed, targets, organization) });
             } catch (error) {
-                void panel.webview.postMessage({ type: "error", message: error instanceof Error ? error.message : "The data summary could not be read." });
+                void send(panel, { type: "error", message: error instanceof Error ? error.message : "The data summary could not be read." });
             }
         };
         const subscriptions = [
@@ -278,9 +221,9 @@ export function registerDataSummaryEditor(context: Context): vscode.Disposable {
         vscode.commands.registerCommand(showInSummaryCommand, async (uri: vscode.Uri, show: ShowInSummary = {}) => {
             const panels = uri instanceof vscode.Uri ? DataSummaryEditorProvider.panels.get(uri.toString()) : undefined;
             const tab = ["deviceTypes", "properties"].includes(show.tab) ? show.tab : undefined;
-            const selected = typeof show.source === "string" && typeof show.path === "string" ? JSON.stringify([show.source, show.path]) : undefined;
+            const selected = typeof show.source === "string" && typeof show.path === "string" ? fieldKey(show.source, show.path) : undefined;
             for (const panel of panels || []) {
-                await panel.webview.postMessage({ type: "show", ...(tab ? { tab } : {}), ...(selected ? { selected } : {}),
+                await send(panel, { type: "show", ...(tab ? { tab } : {}), ...(selected ? { selected } : {}),
                     ...(typeof show.filter === "string" ? { text: show.filter.slice(0, 200) } : {}) });
             }
             return !!panels?.size;

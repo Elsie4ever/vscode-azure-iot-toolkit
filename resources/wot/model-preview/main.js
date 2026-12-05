@@ -1,6 +1,8 @@
 // Thing Model preview (webview). Renders the view model posted by the extension; never evaluates model content as HTML.
 (function () {
     const vscode = acquireVsCodeApi();
+    /** @param {import("../../../src/wot/core/messages/modelPreview").ModelPreviewRequest} message */
+    const send = (message) => vscode.postMessage(message);
     const app = document.getElementById("app");
     let preview;
     let state = Object.assign({ model: "", filter: "all" }, vscode.getState() || {});
@@ -59,7 +61,7 @@
     }
 
     function card(model, item) {
-        const reveal = () => vscode.postMessage({ type: "reveal", file: model.file, pointer: item.pointer });
+        const reveal = () => send({ type: "reveal", file: model.file, pointer: item.pointer });
         const facts = [h("span", { className: "badge" }, item.type + (item.format ? ` · ${item.format}` : ""))];
         if (item.unit) { facts.push(h("span", { className: "badge unit" }, item.unit)); }
         if (item.range) { facts.push(h("span", { className: "badge range" }, `range ${item.range[0]} to ${item.range[1]}`)); }
@@ -138,5 +140,5 @@
             render();
         }
     });
-    vscode.postMessage({ type: "ready" });
+    send({ type: "ready" });
 })();

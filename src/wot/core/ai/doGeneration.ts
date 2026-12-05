@@ -6,7 +6,9 @@ import { Cancellation, checkCancellation, GenerationCancelled } from "../output"
 import { exactRange } from "../summary/exact";
 import { DataSummary, FieldClass, fieldClasses, FieldReportRow } from "../summary/model";
 import { shapeTokens } from "../summary/shape";
+import { FieldTarget, isPlaced } from "../summary/target";
 import { isAbsoluteModelId, ModelValidator } from "../validate";
+import { allowsNull, defaultModelId, developerClass, developerContext, DeviceTypeGroup, deviceTypeGroups, isEvent, ruleClass, samplesShared, shapeLabel, slug } from "../summary/rules";
 import { checkEnrichment, emptyEnrichment, Enrichment, fieldKey, mergeEnrichment, PromptField, promptFields, promptParts } from "./enrichment";
 
 export { FieldClass } from "../summary/model";
@@ -65,7 +67,6 @@ const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const text = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 const confidence = (value: unknown): value is Confidence => confidences.includes(value as Confidence);
 const segment = (value: string): string => value.replace(/~/g, "~0").replace(/\//g, "~1");
-const slug = (value: string): string => value.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "device";
 const title = (value: string): string => value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, s => s.toUpperCase());
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -234,6 +235,16 @@ function shapeFields(shape: string): ShapeField[] {
     }
     return [...fields.values()];
 }
+/** The fields of several shapes, each once, with the value types every shape observed. */
+function mergedShapeFields(shapes: { Shape: string }[]): ShapeField[] {
+    return shapes.reduce<ShapeField[]>((all, shape) => {
+        for (const field of shapeFields(shape.Shape)) {
+            const previous = all.find(other => other.source === field.source && other.path === field.path);
+            if (previous) { previous.observed.push(...field.observed); } else { all.push(field); }
+        }
+        return all;
+    }, []);
+}
 function fieldRows(summary: DataSummary, field: ShapeField): FieldReportRow[] {
     return summary.fieldReport.filter(row => row.Source === field.source && row.Path === field.path &&
         row.ObservedType.split(/\s*\|\s*/).some(type => field.observed.includes(type)));
@@ -344,93 +355,8 @@ export function componentModelId(mainId: string, component: string): string {
     const suffix = "-" + slug(component);
     return versioned ? versioned[1] + suffix + versioned[2] : mainId + suffix;
 }
-/** The ID a device type's main model gets when the developer gives none. */
-export function defaultModelId(org: string, file: string): string {
-    return `urn:${slug(org)}:do:model:${file.replace(/\.tm\.json$/i, "")}:1`;
-}
-/** The file name a device type's main model gets (before making it unique among the drafts). */
-export function modelFileStem(name: string): string {
-    return slug(name).slice(0, 140).replace(/-$/, "");
-}
-/** Rule-based category used by deterministic drafts and shown before generation; uses names and summary evidence. */
-export function ruleClass(summary: DataSummary, source: string, path: string): FieldClass {
-    const name = path.split("/").pop().toLowerCase();
-    if (source === "measurement" && /^(timestamp|messagetimestamp|sequence|sequencenumber|messageid)$/.test(name)) { return "message-metadata"; }
-    // Fields that label or version the message itself (for example messageType, schemaVersion) describe the message, not the device.
-    if (source === "measurement" && !path.includes("/") && (/^(?:message|msg|event|record|payload|data)[_-]?type$/i.test(name) ||
-        /^(?:schema|message|payload)[_-]?version$/i.test(name) || summary.messageShapes.some(row => row.Discriminator === path))) {
-        return "message-metadata";
-    }
-    if (/^(serialnumber|serialno|deviceid|devicename|assetid|assettag|macaddress|imei|iccid|ipaddress|hostname)$/.test(name)) { return "identity"; }
-    if (/^(uptime|totalmessagessent|chargecycles|counter)$/.test(name)) { return "counter"; }
-    if (/firmware|customer|warranty|location|tags|install|maintenance/.test(name)) { return "metadata"; }
-    // Text that never changes for a device but differs between devices (for example assetType, site) describes the device.
-    if (source !== "desired" && summary.fieldReport.some(row => row.Source === source && row.Path === path && row.ObservedType === "string") &&
-        summary.fieldDynamics?.some(row => row.Source === source && row.Path === path && row.ConstantPerDevice)) {
-        return "metadata";
-    }
-    if (/signalstrength|diagnostic|error|batteryhealth/.test(name)) { return "diagnostic"; }
-    return source === "desired" ? "setting" : source === "reported" ? "state" : "measurement";
-}
-/** The field value that names a shape (for example assetType = industrial-pump), when the import found one. */
-export function shapeLabel(summary: DataSummary, position: number): { path: string; value: string } | undefined {
-    const found = summary.local?.shapeLabels?.find(item => item.Shape === summary.entityShapes[position]?.Shape);
-    return found && { path: found.Path, value: found.Value };
-}
-export function developerClass(summary: DataSummary, source: string, path: string): FieldClass | undefined {
-    return summary.decisions?.classifications?.find(item => item.source === source && item.path === path)?.class;
-}
-export function developerContext(summary: DataSummary, source: string, path: string): { unit?: string; description?: string } | undefined {
-    const found = summary.decisions?.fieldContext?.find(item => item.source === source && item.path === path);
-    return found && { ...(found.unit?.trim() ? { unit: found.unit.trim() } : {}), ...(found.description?.trim() ? { description: found.description.trim() } : {}) };
-}
-/** True when telemetry sent null for the field. Twin null is never a value: it removes the property. */
-export function observedNull(summary: DataSummary, source: string, path: string): boolean {
-    return source === "measurement" && summary.fieldReport.some(row => row.Source === source && row.Path === path &&
-        row.ObservedType.split(/\s*\|\s*/).includes("null"));
-}
-/** Whether the field's schema allows null: the developer's choice, otherwise whether telemetry sent null. */
-export function allowsNull(summary: DataSummary, source: string, path: string): boolean {
-    return summary.decisions?.nullable?.find(item => item.source === source && item.path === path)?.allowed ?? observedNull(summary, source, path);
-}
-/** True when the developer chose to model this telemetry field as an event instead of a property. */
-export function isEvent(summary: DataSummary, source: string, path: string): boolean {
-    return source === "measurement" && !!summary.decisions?.events?.some(item => item.source === source && item.path === path);
-}
 /** An event's name: the field's path in its model, joined with "_" (for example alarms_overheat). */
 const eventName = (parts: string[]): string => parts.join("_");
-/**
- * Whether Copilot may see the field's sample values. Values of fields that identify a device or describe its owner
- * (Identity and Metadata, such as serialNumber or customer) are not sent; a type field that names device types is.
- */
-export function samplesShared(summary: DataSummary, source: string, path: string): boolean {
-    const category = developerClass(summary, source, path) || ruleClass(summary, source, path);
-    return category !== "identity" && (category !== "metadata" || !!summary.local?.shapeLabels?.some(label => label.Source === source && label.Path === path));
-}
-export interface DeviceTypeGroup { name: string; shapes: number[]; decided: boolean; title?: string; description?: string; id?: string; }
-/** Device types to draft: the developer's groups (by shape signature) first, every other shape on its own. */
-export function deviceTypeGroups(summary: DataSummary): DeviceTypeGroup[] {
-    const index = new Map(summary.entityShapes.map((shape, position) => [shape.Shape, position]));
-    const groups: DeviceTypeGroup[] = [];
-    const used = new Set<number>();
-    for (const group of summary.decisions?.deviceTypes || []) {
-        const shapes = group.shapes.map(shape => index.get(shape)).filter((position): position is number => position !== undefined && !used.has(position))
-            .sort((a, b) => a - b);
-        if (!shapes.length) { continue; }
-        shapes.forEach(position => used.add(position));
-        groups.push({ name: group.name.trim(), shapes, decided: true, ...(group.title?.trim() ? { title: group.title.trim() } : {}),
-            ...(group.description?.trim() ? { description: group.description.trim() } : {}), ...(group.id?.trim() ? { id: group.id.trim() } : {}) });
-    }
-    const names = new Set(groups.map(group => group.name.toLowerCase()));
-    summary.entityShapes.forEach((_shape, position) => {
-        if (used.has(position)) { return; }
-        let name = shapeLabel(summary, position)?.value || `Device ${position + 1}`;
-        while (names.has(name.toLowerCase())) { name += ` (${position + 1})`; }
-        names.add(name.toLowerCase());
-        groups.push({ name, shapes: [position], decided: false });
-    });
-    return groups.sort((a, b) => a.shapes[0] - b.shapes[0]);
-}
 function classify(summary: DataSummary, field: ShapeField, enrichment?: Enrichment): FieldClass {
     return developerClass(summary, field.source, field.path) || enrichment?.fields.get(fieldKey(field.source, field.path))?.class ||
         ruleClass(summary, field.source, field.path);
@@ -470,16 +396,15 @@ function putProperty(model: JsonObject, parts: string[], schema: JsonObject, sou
     properties[parts[parts.length - 1]] = schema;
 }
 
-/** Where a summarized field lands in the deterministic draft: a property (file + JSON pointer) or an exclusion. */
-export interface FieldTarget {
-    source: string; path: string; deviceType: string; file?: string; pointer?: string; property?: JsonObject; excluded?: string;
-}
+export { FieldTarget } from "../summary/target";
 
 export function draftDoReply(summary: DataSummary, context: GenerationContext, validateModel: ModelValidator, enrichment?: Enrichment): DoReply {
     return draftWithTargets(summary, context, validateModel, enrichment).reply;
 }
 
 interface Provenance { confidence: Confidence; evidence: string; alternatives: unknown[]; origin: "copilot" | "developer"; }
+type Remember = (file: string, pointer: string, aspect: string, value: Provenance) => void;
+const provenanceKey = (file: string, pointer: string, aspect: string): string => `${file}\u0000${pointer}\u0000${aspect}`;
 const developerFact: Provenance = { confidence: "high", evidence: "Provided by the developer in the device data summary.", alternatives: [], origin: "developer" };
 
 /**
@@ -501,13 +426,7 @@ export function draftWithTargets(summary: DataSummary, context: GenerationContex
     for (const group of groups) {
         const shapes = group.shapes.map(index => summary.entityShapes[index]);
         const labels = group.shapes.map(index => `S${index + 1}`);
-        const fields = shapes.reduce<ShapeField[]>((all, shape) => {
-            for (const field of shapeFields(shape.Shape)) {
-                const previous = all.find(other => other.source === field.source && other.path === field.path);
-                if (previous) { previous.observed.push(...field.observed); } else { all.push(field); }
-            }
-            return all;
-        }, []);
+        const fields = mergedShapeFields(shapes);
         const name = group.name;
         const devices = shapes.reduce((sum, shape) => sum + shape.EntityCount, 0);
         const shortNames = context.includeDeviceNames ? shapes.reduce<string[]>((all, shape) => all.concat(shape.SampleTypedEntities, shape.SampleUntypedEntities), [])
@@ -523,7 +442,7 @@ export function draftWithTargets(summary: DataSummary, context: GenerationContex
             : `Device type observed from ${plural(devices, "device")}; its purpose requires developer confirmation.`);
         // Where each recorded value came from: the developer (a fact) or Copilot (a guess with its confidence and reason).
         const origin = new Map<string, Provenance>();
-        const remember = (file: string, pointer: string, aspect: string, value: Provenance): void => { origin.set(`${file}\u0000${pointer}\u0000${aspect}`, value); };
+        const remember: Remember = (file, pointer, aspect, value) => { origin.set(provenanceKey(file, pointer, aspect), value); };
         const guessed = (item: { confidence: Confidence; evidence: string; alternatives?: unknown[] }): Provenance =>
             ({ confidence: item.confidence, evidence: item.evidence, alternatives: item.alternatives || [], origin: "copilot" });
         reply.deviceTypes.push({ name, description, shapes: labels, deviceCount: devices, confidence: group.decided ? "high" : typeText?.confidence || "low",
@@ -643,50 +562,72 @@ export function draftWithTargets(summary: DataSummary, context: GenerationContex
                 located.push({ target: { source: field.source, path: field.path, deviceType: name, file: target.file, pointer, property: events[eventName(parts)] as JsonObject } });
             }
         }
-        // Properties the developer's instructions asked for that are not in the data (for example "add battery status").
-        for (const addition of context.instructions.trim() ? enrichment?.additions.filter(item => item.deviceType === name) || [] : []) {
-            const target = targets.get(addition.component);
-            const properties = obj(target?.thingModel.properties);
-            if (!target || Object.prototype.hasOwnProperty.call(properties, addition.name)) { continue; }
-            const pointer = "/properties/" + segment(addition.name);
-            properties[addition.name] = { type: addition.type, title: addition.title, description: addition.description,
-                ...(addition.unit ? { unit: addition.unit } : {}), readOnly: !addition.writable, ...(addition.writable ? {} : { observable: true }) };
-            const requested: Provenance = { confidence: "low", evidence: `Added because the developer's instructions asked for it: ${addition.rationale}`, alternatives: [], origin: "copilot" };
-            for (const aspect of ["type", "title", "description", "unit", "readOnly", "observable"]) { remember(target.file, pointer, aspect, requested); }
-            (reply.fieldSources ||= []).push({ file: target.file, pointer, source: "added" });
-            reply.requestedAdditions = [...(reply.requestedAdditions || []),
-                { file: target.file, pointer, instruction: context.instructions.trim(), rationale: addition.rationale }];
+        if (context.instructions.trim()) {
+            addRequestedProperties(reply, targets, enrichment?.additions.filter(item => item.deviceType === name) || [], context.instructions.trim(), remember);
         }
-        for (const target of targets.values()) {
-            const record = (pointer: string, aspect: string, value: unknown): void => {
-                const known = origin.get(`${target.file}\u0000${pointer}\u0000${aspect}`);
-                reply.interpretations.push({ file: target.file, pointer, aspect, value,
-                    confidence: known?.confidence || (aspect === "type" || aspect === "format" ? "high" : "low"),
-                    evidence: known?.evidence || `Observed structure of ${name} devices; names and source are evidence, not a specification.`,
-                    alternatives: known?.alternatives || [], origin: known?.origin || "rules" });
-            };
-            record("", "deviceType", name);
-            record("", "title", target.thingModel.title);
-            record("", "description", target.thingModel.description);
-            for (const [key, schema] of Object.entries(obj(target.thingModel.properties))) {
-                visitSchema(obj(schema), "/properties/" + segment(key), (node, pointer) => {
-                    for (const [aspect, value] of Object.entries(node)) {
-                        if (!structural.has(aspect)) { record(pointer, aspect, value); }
-                    }
-                });
-            }
-            for (const [key, value] of Object.entries(obj(target.thingModel.events))) {
-                const pointer = "/events/" + segment(key), event = obj(value);
-                for (const aspect of ["@type", "title", "description"]) { if (event[aspect] !== undefined) { record(pointer, aspect, event[aspect]); } }
-                visitSchema(obj(event.data), pointer + "/data", (node, at) => {
-                    for (const [aspect, item] of Object.entries(node)) {
-                        if (!structural.has(aspect)) { record(at, aspect, item); }
-                    }
-                });
-            }
-        }
+        recordInterpretations(reply, [...targets.values()], name, origin);
         reply.questions.push(`What is the purpose of ${name}, and what units and meanings should its fields have?`);
     }
+    reply.questions.push(...relatedTypeQuestions(summary, groups));
+    if (enrichment) { reply.questions.unshift(...enrichment.questions); }
+    const checked = validateDoReply(reply, summary, context, validateModel);
+    if (!checked.reply) { throw new Error("Deterministic draft failed validation: " + checked.errors.join("; ")); }
+    const files = new Map(reply.models.map(model => [model.file, model.thingModel]));
+    return { reply: checked.reply, targets: located.map(({ target, parts }): FieldTarget => parts && isPlaced(target) ?
+        { ...target, property: findProperty(files.get(target.file), parts) } : target) };
+}
+/** Properties the developer's instructions asked for that are not in the data (for example "add battery status"). */
+function addRequestedProperties(reply: DoReply, targets: Map<string, ModelDraft>, additions: Enrichment["additions"], instruction: string, remember: Remember): void {
+    for (const addition of additions) {
+        const target = targets.get(addition.component);
+        const properties = obj(target?.thingModel.properties);
+        if (!target || Object.prototype.hasOwnProperty.call(properties, addition.name)) { continue; }
+        const pointer = "/properties/" + segment(addition.name);
+        properties[addition.name] = { type: addition.type, title: addition.title, description: addition.description,
+            ...(addition.unit ? { unit: addition.unit } : {}), readOnly: !addition.writable, ...(addition.writable ? {} : { observable: true }) };
+        const requested: Provenance = { confidence: "low", evidence: `Added because the developer's instructions asked for it: ${addition.rationale}`, alternatives: [], origin: "copilot" };
+        for (const aspect of ["type", "title", "description", "unit", "readOnly", "observable"]) { remember(target.file, pointer, aspect, requested); }
+        (reply.fieldSources ||= []).push({ file: target.file, pointer, source: "added" });
+        reply.requestedAdditions = [...(reply.requestedAdditions || []),
+            { file: target.file, pointer, instruction, rationale: addition.rationale }];
+    }
+}
+
+/** Records every value in the drafted models, with where it came from: the developer, Copilot (with its confidence) or the rules. */
+function recordInterpretations(reply: DoReply, targets: ModelDraft[], name: string, origin: Map<string, Provenance>): void {
+    for (const target of targets) {
+        const record = (pointer: string, aspect: string, value: unknown): void => {
+            const known = origin.get(provenanceKey(target.file, pointer, aspect));
+            reply.interpretations.push({ file: target.file, pointer, aspect, value,
+                confidence: known?.confidence || (aspect === "type" || aspect === "format" ? "high" : "low"),
+                evidence: known?.evidence || `Observed structure of ${name} devices; names and source are evidence, not a specification.`,
+                alternatives: known?.alternatives || [], origin: known?.origin || "rules" });
+        };
+        record("", "deviceType", name);
+        record("", "title", target.thingModel.title);
+        record("", "description", target.thingModel.description);
+        for (const [key, schema] of Object.entries(obj(target.thingModel.properties))) {
+            visitSchema(obj(schema), "/properties/" + segment(key), (node, pointer) => {
+                for (const [aspect, value] of Object.entries(node)) {
+                    if (!structural.has(aspect)) { record(pointer, aspect, value); }
+                }
+            });
+        }
+        for (const [key, value] of Object.entries(obj(target.thingModel.events))) {
+            const pointer = "/events/" + segment(key), event = obj(value);
+            for (const aspect of ["@type", "title", "description"]) { if (event[aspect] !== undefined) { record(pointer, aspect, event[aspect]); } }
+            visitSchema(obj(event.data), pointer + "/data", (node, at) => {
+                for (const [aspect, item] of Object.entries(node)) {
+                    if (!structural.has(aspect)) { record(at, aspect, item); }
+                }
+            });
+        }
+    }
+}
+
+/** Asks whether device types whose shapes share fields are really different device types or versions. */
+function relatedTypeQuestions(summary: DataSummary, groups: DeviceTypeGroup[]): string[] {
+    const questions: string[] = [];
     const groupOf = new Map<number, number>();
     groups.forEach((group, position) => group.shapes.forEach(index => groupOf.set(index, position)));
     const related = new Set<string>();
@@ -697,16 +638,11 @@ export function draftWithTargets(summary: DataSummary, context: GenerationContex
             if (groupOf.get(left) !== groupOf.get(right) && !related.has(pair) &&
                 shapeFields(summary.entityShapes[right].Shape).some(field => a.has(fieldKey(field.source, field.path)))) {
                 related.add(pair);
-                reply.questions.push(`Are ${groups[groupOf.get(left)].name} and ${groups[groupOf.get(right)].name} different device types or versions? They remain separate drafts.`);
+                questions.push(`Are ${groups[groupOf.get(left)].name} and ${groups[groupOf.get(right)].name} different device types or versions? They remain separate drafts.`);
             }
         }
     }
-    if (enrichment) { reply.questions.unshift(...enrichment.questions); }
-    const checked = validateDoReply(reply, summary, context, validateModel);
-    if (!checked.reply) { throw new Error("Deterministic draft failed validation: " + checked.errors.join("; ")); }
-    const files = new Map(reply.models.map(model => [model.file, model.thingModel]));
-    return { reply: checked.reply, targets: located.map(({ target, parts }) => parts && target.file ?
-        { ...target, property: findProperty(files.get(target.file), parts) } : target) };
+    return questions;
 }
 /** A schema's value type, looking through a "may be null" oneOf (for example number or null is a number). */
 function mainType(schema: JsonObject): unknown {
@@ -763,6 +699,220 @@ function schemaMatches(actual: JsonObject, expected: JsonObject): boolean {
     return true;
 }
 
+type Fail = (code: string) => void;
+/** A reply's lists, read once and shared by the checks of validateDoReply. */
+interface ReplyLists {
+    models: JsonObject[]; interpretations: JsonObject[]; classifications: JsonObject[]; excluded: JsonObject[];
+    additions: JsonObject[]; usedAdditions: Set<JsonObject>; byFile: Map<string, JsonObject>; names: Set<unknown>; instructed: boolean;
+}
+
+/** One device type: its shapes, recommendation, main and component models, and that every field is modeled or excluded (and nothing else is). */
+function checkDeviceType(dt: JsonObject, lists: ReplyLists, summary: DataSummary, context: GenerationContext, fail: Fail): void {
+    const { models, byFile, classifications, excluded } = lists;
+    const shapeIds = summary.entityShapes.map((_shape, index) => `S${index + 1}`);
+    if (!text(dt.name) || !text(dt.description) || !text(dt.evidence) || !confidence(dt.confidence) ||
+        !Array.isArray(dt.shapes) || !dt.shapes.length || dt.shapes.some(id => typeof id !== "string") ||
+        typeof dt.deviceCount !== "number") { fail("deviceTypes.contract"); }
+    const selected = list(dt.shapes).map(id => summary.entityShapes[shapeIds.indexOf(String(id))]).filter(Boolean);
+    if (dt.deviceCount !== selected.reduce((count, shape) => count + shape.EntityCount, 0)) { fail("deviceTypes.deviceCount"); }
+    const confirmed = selected.length ? selected[0].ExistingEntityTypeIds.filter(id => usableType(id, context) &&
+        selected.every(shape => shape.ExistingEntityTypeIds.includes(id))) : [];
+    const rec = obj(dt.recommendation);
+    if (!text(rec.reason) || !safeModelFile(rec.mainModelFile)) { fail("recommendation.contract"); }
+    if (rec.action === "assign-existing-type") {
+        if (typeof rec.existingTypeId !== "string" || !confirmed.includes(rec.existingTypeId)) { fail("recommendation.type.not-confirmed"); }
+    } else if (rec.action !== "create-new-model" || rec.existingTypeId !== null) { fail("recommendation.action"); }
+    const ownedModels = models.filter(model => model.deviceType === dt.name);
+    const mains = ownedModels.filter(model => model.role === "main");
+    if (mains.length !== 1 || mains[0]?.file !== rec.mainModelFile) { fail("models.main.exact"); }
+    const main = obj(mains[0]?.thingModel);
+    const fields = mergedShapeFields(selected);
+    const components = [...new Set(fields.map(field => componentFor(summary, field)).filter(Boolean))];
+    const links = list(main.links).map(obj);
+    const targets = new Map<string, JsonObject>();
+    for (const component of components) {
+        const matching = links.filter(link => link.rel === "tm:submodel" && link.instanceName === component &&
+            typeof link.href === "string" && link.href.startsWith("./") && safeModelFile(link.href.slice(2)));
+        const target = matching.length === 1 ? byFile.get(String(matching[0].href).slice(2)) : undefined;
+        if (!target || target.role !== "component" || target.deviceType !== dt.name) { fail("components.links.exact"); }
+        else { targets.set(component, obj(target.thingModel)); }
+    }
+    if (links.length !== components.length || ownedModels.filter(model => model.role === "component").length !== components.length ||
+        new Set(links.map(link => link.href)).size !== links.length) { fail("components.models.exact"); }
+    for (const field of fields) {
+        const classified = classifications.filter(item => item.deviceType === dt.name && item.source === field.source && item.path === field.path);
+        if (classified.length !== 1) { fail("fields.classification.exact"); }
+        const omissions = excluded.filter(item => item.deviceType === dt.name && item.source === field.source && item.path === field.path);
+        const parts = propertyParts(summary, field, fields);
+        const twin = twinPartner(field, fields);
+        const partner = twin && !omissions.length && !excluded.some(item => item.deviceType === dt.name && item.source === twin.source && item.path === twin.path) ? twin : undefined;
+        const known = propertyContext(summary, field, partner);
+        if (isEvent(summary, field.source, field.path)) {
+            const owner = targets.get(componentFor(summary, field)) || (componentFor(summary, field) ? {} : main);
+            const event = own(obj(owner.events), eventName(parts));
+            if (!isObject(event) && omissions.length !== 1) { fail("fields.coverage"); }
+            if (!isObject(event)) { continue; }
+            if (omissions.length) { fail("fields.modeled-and-excluded"); }
+            if (!isObject(event.data) || !schemaMatches(event.data, expectedSchema(summary, field))) { fail("fields.types"); }
+            if (known && (known.unit !== undefined && obj(event.data).unit !== known.unit ||
+                known.description !== undefined && event.description !== known.description)) { fail("fields.developer-context"); }
+            continue;
+        }
+        const property = findProperty(targets.get(componentFor(summary, field)) || (componentFor(summary, field) ? {} : main), parts);
+        if (!property && omissions.length !== 1) { fail("fields.coverage"); }
+        if (property && omissions.length) { fail("fields.modeled-and-excluded"); }
+        if (property && !schemaMatches(property, propertySchema(summary, field, partner))) { fail("fields.types"); }
+        if (property && known && (known.unit !== undefined && property.unit !== known.unit ||
+            known.description !== undefined && property.description !== known.description)) { fail("fields.developer-context"); }
+        const writable = field.source === "desired" || !!partner;
+        const containsDesired = fields.some(other => other.source === "desired" &&
+            componentFor(summary, other) === componentFor(summary, field) &&
+            propertyParts(summary, other, fields).length > parts.length &&
+            same(propertyParts(summary, other, fields).slice(0, parts.length), parts));
+        const deviceSent = field.source !== "desired" || !!partner;
+        if (property && (property.readOnly !== (!writable && !containsDesired) ||
+            (parts.length === 1 ? deviceSent && property.observable !== true : property.observable !== undefined))) { fail("fields.flags"); }
+        if (property && writable) {
+            const target = targets.get(componentFor(summary, field)) || main;
+            for (let depth = 1; depth < parts.length; depth++) {
+                if (findProperty(target, parts.slice(0, depth))?.readOnly === true) { fail("fields.writable-ancestors"); }
+            }
+        }
+    }
+    checkNothingInvented(fields, targets, main, ownedModels, lists, summary, fail);
+    const validField = (item: JsonObject): boolean => fields.some(field => item.source === field.source && item.path === field.path);
+    if (classifications.filter(item => item.deviceType === dt.name).some(item => !validField(item)) ||
+        excluded.filter(item => item.deviceType === dt.name).some(item => !validField(item))) { fail("fields.references"); }
+}
+
+/** Every model property and event must trace back to a summary field, so content copied from the reference example (or invented) fails. */
+function checkNothingInvented(fields: ShapeField[], targets: Map<string, JsonObject>, main: JsonObject, ownedModels: JsonObject[], lists: ReplyLists,
+    summary: DataSummary, fail: Fail): void {
+    const { additions, usedAdditions, instructed } = lists;
+    const traced = new Map<JsonObject, { paths: Set<string>; open: Set<string>; events: Set<string> }>();
+    for (const field of fields) {
+        const component = componentFor(summary, field);
+        const target = component ? targets.get(component) : main;
+        if (!target) { continue; }
+        const entry = traced.get(target) || { paths: new Set<string>(), open: new Set<string>(), events: new Set<string>() };
+        traced.set(target, entry);
+        const parts = propertyParts(summary, field, fields);
+        if (isEvent(summary, field.source, field.path)) { entry.events.add(eventName(parts)); continue; }
+        for (let depth = 1; depth <= parts.length; depth++) { entry.paths.add(JSON.stringify(parts.slice(0, depth))); }
+        if (field.observed.includes("object")) { entry.open.add(JSON.stringify(parts)); }
+    }
+    for (const model of ownedModels) {
+        const tm = obj(model.thingModel);
+        const entry = traced.get(tm) || { paths: new Set<string>(), open: new Set<string>(), events: new Set<string>() };
+        if (Object.keys(obj(tm.events)).some(key => !entry.events.has(key))) { fail("fields.invented"); }
+        const walk = (node: JsonObject, prefix: string[], pointer: string): void => {
+            for (const key of Object.keys(obj(node.properties))) {
+                const id = JSON.stringify([...prefix, key]), childPointer = `${pointer}/properties/${segment(key)}`;
+                if (!entry.paths.has(id)) {
+                    const addition = additions.find(item => item.file === model.file && item.pointer === childPointer);
+                    if (addition && instructed) { usedAdditions.add(addition); } else { fail("fields.invented"); }
+                    continue;
+                }
+                if (!entry.open.has(id)) { walk(obj(own(obj(node.properties), key)), [...prefix, key], childPointer); }
+            }
+        };
+        walk(tm, [], "");
+    }
+}
+
+/** One model: its basics, the developer's text, the official schema, allowed keywords and a recorded interpretation for every value. */
+function checkModel(model: JsonObject, lists: ReplyLists, developerTypes: Map<string, DeviceTypeGroup>, context: GenerationContext,
+    validateModel: ModelValidator, fail: Fail): void {
+    const { names, interpretations } = lists;
+    const tm = obj(model.thingModel);
+    if (!names.has(model.deviceType) || !["main", "component"].includes(model.role as string) || !isObject(model.thingModel)) { fail("models.contract"); }
+    const contextValues = Array.isArray(tm["@context"]) ? tm["@context"] : [tm["@context"]];
+    const typeValues = Array.isArray(tm["@type"]) ? tm["@type"] : [tm["@type"]];
+    const group = developerTypes.get(String(model.deviceType));
+    const main = model.role === "main";
+    const idOk = typeof tm.id === "string" && (group?.id ? main ? tm.id === group.id : isAbsoluteModelId(tm.id) :
+        new RegExp(`^urn:${slug(context.org)}:do:model:[a-z0-9]+(?:-[a-z0-9]+)*:1$`).test(tm.id));
+    if (!contextValues.includes(wotContext) || !typeValues.includes("tm:ThingModel") || !text(tm.title) || !text(tm.description) ||
+        obj(tm.version).model !== "1.0.0" || !idOk) { fail("models.basics"); }
+    if (main && (group?.title && tm.title !== group.title || group?.description && tm.description !== group.description)) { fail("models.developer-text"); }
+    if (Object.keys(tm).some(key => key !== "events" && forbiddenModel.has(key) || forbidden.has(key))) { fail("models.forbidden"); }
+    try { if (validateModel(tm).length) { fail("models.official-schema"); } } catch { fail("models.official-schema"); }
+    const recorded = (pointer: string, aspect: string, actual: unknown): void => {
+        const rows = interpretations.filter(item => item.file === model.file && item.pointer === pointer && item.aspect === aspect);
+        if (rows.length !== 1 || !same(rows[0]?.value, actual)) { fail("interpretations.enrichment.unrecorded"); }
+    };
+    recorded("", "deviceType", model.deviceType); recorded("", "title", tm.title); recorded("", "description", tm.description);
+    for (const [aspect, actual] of Object.entries(tm)) {
+        if (!["@context", "@type", "id", "version", "properties", "links", "title", "description"].includes(aspect) &&
+            !forbiddenModel.has(aspect) && !forbidden.has(aspect)) { recorded("", aspect, actual); }
+    }
+    if (typeValues.some(type => type !== "tm:ThingModel")) { recorded("", "type", tm["@type"]); }
+    const approvedLimit = (pointer: string, node: JsonObject): boolean => (mainType(node) === "number" || mainType(node) === "integer") &&
+        typeof node.minimum === "number" && typeof node.maximum === "number" && node.minimum < node.maximum &&
+        ["minimum", "maximum"].every(aspect => interpretations.some(item => item.file === model.file && item.pointer === pointer && item.aspect === aspect &&
+            same(item.value, node[aspect]) && item.origin === "copilot" && item.confidence === "high"));
+    for (const [key, schema] of Object.entries(obj(tm.properties))) {
+        if (!isObject(schema)) { fail("models.schema.contract"); continue; }
+        visitSchema(schema, "/properties/" + segment(key), (node, pointer) => {
+            if (Object.keys(node).some(key => (forbidden.has(key) || forbiddenModel.has(key)) && !(limits.has(key) && approvedLimit(pointer, node)))) {
+                fail("models.constraints.forbidden");
+            }
+            if (pointer.includes("/properties/") && !pointer.includes("/items") && !pointer.includes("/oneOf/") && !pointer.includes("/anyOf/") &&
+                (!text(node.title) || !text(node.description))) { fail("models.properties.enriched"); }
+            for (const [aspect, actual] of Object.entries(node)) {
+                if (!structural.has(aspect) && (!forbidden.has(aspect) || limits.has(aspect)) && !forbiddenModel.has(aspect)) { recorded(pointer, aspect, actual); }
+            }
+        });
+    }
+    for (const [key, value] of Object.entries(obj(tm.events))) {
+        const pointer = "/events/" + segment(key);
+        if (!isObject(value) || !isObject(value.data) || Object.keys(value).some(aspect => !["@type", "title", "description", "data"].includes(aspect))) {
+            fail("models.events.contract"); continue;
+        }
+        if (!text(value.title) || !text(value.description)) { fail("models.properties.enriched"); }
+        for (const aspect of ["@type", "title", "description"]) { if (value[aspect] !== undefined) { recorded(pointer, aspect, value[aspect]); } }
+        visitSchema(value.data, pointer + "/data", (node, at) => {
+            if (Object.keys(node).some(aspect => (forbidden.has(aspect) || forbiddenModel.has(aspect)) && !(limits.has(aspect) && approvedLimit(at, node)))) {
+                fail("models.constraints.forbidden");
+            }
+            for (const [aspect, actual] of Object.entries(node)) {
+                if (!structural.has(aspect) && (!forbidden.has(aspect) || limits.has(aspect)) && !forbiddenModel.has(aspect)) { recorded(at, aspect, actual); }
+            }
+        });
+    }
+}
+
+/** The contracts of the remaining lists: interpretations, classifications, exclusions, suggestions, questions and requested additions. */
+function checkReplyItems(value: JsonObject, lists: ReplyLists, summary: DataSummary, fail: Fail): void {
+    const { interpretations, byFile, classifications, names, excluded, additions, instructed, usedAdditions } = lists;
+    for (const item of interpretations) {
+        if (!safeModelFile(item.file) || !byFile.has(item.file) || typeof item.pointer !== "string" || !text(item.aspect) || !confidence(item.confidence) ||
+            !text(item.evidence) || !Array.isArray(item.alternatives) || !Object.prototype.hasOwnProperty.call(item, "value")) { fail("interpretations.contract"); }
+    }
+    for (const item of classifications) {
+        if (!names.has(item.deviceType) || !text(item.source) || !text(item.path) || !classes.includes(item.class as FieldClass) ||
+            !confidence(item.confidence)) { fail("classifications.contract"); }
+        const fixed = developerClass(summary, String(item.source), String(item.path));
+        if (fixed !== undefined && item.class !== fixed) { fail("classifications.developer"); }
+    }
+    for (const item of excluded) {
+        if (!names.has(item.deviceType) || !text(item.source) || !text(item.path) || !classes.includes(item.class as FieldClass) || !text(item.reason)) { fail("excluded.contract"); }
+    }
+    for (const itemValue of list(value.suggestions)) {
+        const item = obj(itemValue);
+        const kinds = ["range", "enum", "event", "rename", "exclude", "include", "duplicate", "other"];
+        if (!safeModelFile(item.file) || !byFile.has(item.file) || typeof item.pointer !== "string" || !kinds.includes(item.kind as string) ||
+            !confidence(item.confidence) || !text(item.rationale) || !text(item.evidence) || !Object.prototype.hasOwnProperty.call(item, "proposedValue")) { fail("suggestions.contract"); }
+    }
+    if (list(value.questions).some(question => !text(question))) { fail("questions.contract"); }
+    if (value.requestedAdditions !== undefined && !Array.isArray(value.requestedAdditions)) { fail("additions.contract"); }
+    if (additions.length && !instructed) { fail("additions.without-instructions"); }
+    for (const item of additions) {
+        if (!safeModelFile(item.file) || typeof item.pointer !== "string" || !text(item.instruction) || !text(item.rationale) ||
+            (instructed && !usedAdditions.has(item))) { fail("additions.contract"); }
+    }
+}
+
 /** Errors are stable check names, never payloads, identifiers, paths, or validator messages. */
 export function validateDoReply(value: unknown, summary: DataSummary, context: GenerationContext, validateModel: ModelValidator): { reply?: DoReply; errors: string[] } {
     const errors: string[] = [];
@@ -800,201 +950,11 @@ export function validateDoReply(value: unknown, summary: DataSummary, context: G
     const ids = models.map(model => obj(model.thingModel).id);
     if (new Set(ids).size !== ids.length) { fail("models.ids.unique"); }
     const byFile = new Map(models.filter(model => typeof model.file === "string").map(model => [model.file as string, model]));
-    for (const dt of deviceTypes) {
-        if (!text(dt.name) || !text(dt.description) || !text(dt.evidence) || !confidence(dt.confidence) ||
-            !Array.isArray(dt.shapes) || !dt.shapes.length || dt.shapes.some(id => typeof id !== "string") ||
-            typeof dt.deviceCount !== "number") { fail("deviceTypes.contract"); }
-        const selected = list(dt.shapes).map(id => summary.entityShapes[shapeIds.indexOf(String(id))]).filter(Boolean);
-        if (dt.deviceCount !== selected.reduce((count, shape) => count + shape.EntityCount, 0)) { fail("deviceTypes.deviceCount"); }
-        const confirmed = selected.length ? selected[0].ExistingEntityTypeIds.filter(id => usableType(id, context) &&
-            selected.every(shape => shape.ExistingEntityTypeIds.includes(id))) : [];
-        const rec = obj(dt.recommendation);
-        if (!text(rec.reason) || !safeModelFile(rec.mainModelFile)) { fail("recommendation.contract"); }
-        if (rec.action === "assign-existing-type") {
-            if (typeof rec.existingTypeId !== "string" || !confirmed.includes(rec.existingTypeId)) { fail("recommendation.type.not-confirmed"); }
-        } else if (rec.action !== "create-new-model" || rec.existingTypeId !== null) { fail("recommendation.action"); }
-        const ownedModels = models.filter(model => model.deviceType === dt.name);
-        const mains = ownedModels.filter(model => model.role === "main");
-        if (mains.length !== 1 || mains[0]?.file !== rec.mainModelFile) { fail("models.main.exact"); }
-        const main = obj(mains[0]?.thingModel);
-        const fields = selected.reduce<ShapeField[]>((all, shape) => {
-            for (const field of shapeFields(shape.Shape)) {
-                const previous = all.find(other => other.source === field.source && other.path === field.path);
-                if (previous) { previous.observed.push(...field.observed); } else { all.push(field); }
-            }
-            return all;
-        }, []);
-        const components = [...new Set(fields.map(field => componentFor(summary, field)).filter(Boolean))];
-        const links = list(main.links).map(obj);
-        const targets = new Map<string, JsonObject>();
-        for (const component of components) {
-            const matching = links.filter(link => link.rel === "tm:submodel" && link.instanceName === component &&
-                typeof link.href === "string" && link.href.startsWith("./") && safeModelFile(link.href.slice(2)));
-            const target = matching.length === 1 ? byFile.get(String(matching[0].href).slice(2)) : undefined;
-            if (!target || target.role !== "component" || target.deviceType !== dt.name) { fail("components.links.exact"); }
-            else { targets.set(component, obj(target.thingModel)); }
-        }
-        if (links.length !== components.length || ownedModels.filter(model => model.role === "component").length !== components.length ||
-            new Set(links.map(link => link.href)).size !== links.length) { fail("components.models.exact"); }
-        for (const field of fields) {
-            const classified = classifications.filter(item => item.deviceType === dt.name && item.source === field.source && item.path === field.path);
-            if (classified.length !== 1) { fail("fields.classification.exact"); }
-            const omissions = excluded.filter(item => item.deviceType === dt.name && item.source === field.source && item.path === field.path);
-            const parts = propertyParts(summary, field, fields);
-            const twin = twinPartner(field, fields);
-            const partner = twin && !omissions.length && !excluded.some(item => item.deviceType === dt.name && item.source === twin.source && item.path === twin.path) ? twin : undefined;
-            const known = propertyContext(summary, field, partner);
-            if (isEvent(summary, field.source, field.path)) {
-                const owner = targets.get(componentFor(summary, field)) || (componentFor(summary, field) ? {} : main);
-                const event = own(obj(owner.events), eventName(parts));
-                if (!isObject(event) && omissions.length !== 1) { fail("fields.coverage"); }
-                if (!isObject(event)) { continue; }
-                if (omissions.length) { fail("fields.modeled-and-excluded"); }
-                if (!isObject(event.data) || !schemaMatches(event.data, expectedSchema(summary, field))) { fail("fields.types"); }
-                if (known && (known.unit !== undefined && obj(event.data).unit !== known.unit ||
-                    known.description !== undefined && event.description !== known.description)) { fail("fields.developer-context"); }
-                continue;
-            }
-            const property = findProperty(targets.get(componentFor(summary, field)) || (componentFor(summary, field) ? {} : main), parts);
-            if (!property && omissions.length !== 1) { fail("fields.coverage"); }
-            if (property && omissions.length) { fail("fields.modeled-and-excluded"); }
-            if (property && !schemaMatches(property, propertySchema(summary, field, partner))) { fail("fields.types"); }
-            if (property && known && (known.unit !== undefined && property.unit !== known.unit ||
-                known.description !== undefined && property.description !== known.description)) { fail("fields.developer-context"); }
-            const writable = field.source === "desired" || !!partner;
-            const containsDesired = fields.some(other => other.source === "desired" &&
-                componentFor(summary, other) === componentFor(summary, field) &&
-                propertyParts(summary, other, fields).length > parts.length &&
-                same(propertyParts(summary, other, fields).slice(0, parts.length), parts));
-            const deviceSent = field.source !== "desired" || !!partner;
-            if (property && (property.readOnly !== (!writable && !containsDesired) ||
-                (parts.length === 1 ? deviceSent && property.observable !== true : property.observable !== undefined))) { fail("fields.flags"); }
-            if (property && writable) {
-                const target = targets.get(componentFor(summary, field)) || main;
-                for (let depth = 1; depth < parts.length; depth++) {
-                    if (findProperty(target, parts.slice(0, depth))?.readOnly === true) { fail("fields.writable-ancestors"); }
-                }
-            }
-        }
-        // Every model property and event must trace back to a summary field, so content copied from the reference example (or invented) fails.
-        const traced = new Map<JsonObject, { paths: Set<string>; open: Set<string>; events: Set<string> }>();
-        for (const field of fields) {
-            const component = componentFor(summary, field);
-            const target = component ? targets.get(component) : main;
-            if (!target) { continue; }
-            const entry = traced.get(target) || { paths: new Set<string>(), open: new Set<string>(), events: new Set<string>() };
-            traced.set(target, entry);
-            const parts = propertyParts(summary, field, fields);
-            if (isEvent(summary, field.source, field.path)) { entry.events.add(eventName(parts)); continue; }
-            for (let depth = 1; depth <= parts.length; depth++) { entry.paths.add(JSON.stringify(parts.slice(0, depth))); }
-            if (field.observed.includes("object")) { entry.open.add(JSON.stringify(parts)); }
-        }
-        for (const model of ownedModels) {
-            const tm = obj(model.thingModel);
-            const entry = traced.get(tm) || { paths: new Set<string>(), open: new Set<string>(), events: new Set<string>() };
-            if (Object.keys(obj(tm.events)).some(key => !entry.events.has(key))) { fail("fields.invented"); }
-            const walk = (node: JsonObject, prefix: string[], pointer: string): void => {
-                for (const key of Object.keys(obj(node.properties))) {
-                    const id = JSON.stringify([...prefix, key]), childPointer = `${pointer}/properties/${segment(key)}`;
-                    if (!entry.paths.has(id)) {
-                        const addition = additions.find(item => item.file === model.file && item.pointer === childPointer);
-                        if (addition && instructed) { usedAdditions.add(addition); } else { fail("fields.invented"); }
-                        continue;
-                    }
-                    if (!entry.open.has(id)) { walk(obj(own(obj(node.properties), key)), [...prefix, key], childPointer); }
-                }
-            };
-            walk(tm, [], "");
-        }
-        const validField = (item: JsonObject): boolean => fields.some(field => item.source === field.source && item.path === field.path);
-        if (classifications.filter(item => item.deviceType === dt.name).some(item => !validField(item)) ||
-            excluded.filter(item => item.deviceType === dt.name).some(item => !validField(item))) { fail("fields.references"); }
-    }
+    const lists: ReplyLists = { models, interpretations, classifications, excluded, additions, usedAdditions, byFile, names, instructed };
+    for (const dt of deviceTypes) { checkDeviceType(dt, lists, summary, context, fail); }
     const developerTypes = new Map(deviceTypeGroups(summary).map(group => [group.name, group]));
-    for (const model of models) {
-        const tm = obj(model.thingModel);
-        if (!names.has(model.deviceType) || !["main", "component"].includes(model.role as string) || !isObject(model.thingModel)) { fail("models.contract"); }
-        const contextValues = Array.isArray(tm["@context"]) ? tm["@context"] : [tm["@context"]];
-        const typeValues = Array.isArray(tm["@type"]) ? tm["@type"] : [tm["@type"]];
-        const group = developerTypes.get(String(model.deviceType));
-        const main = model.role === "main";
-        const idOk = typeof tm.id === "string" && (group?.id ? main ? tm.id === group.id : isAbsoluteModelId(tm.id) :
-            new RegExp(`^urn:${slug(context.org)}:do:model:[a-z0-9]+(?:-[a-z0-9]+)*:1$`).test(tm.id));
-        if (!contextValues.includes(wotContext) || !typeValues.includes("tm:ThingModel") || !text(tm.title) || !text(tm.description) ||
-            obj(tm.version).model !== "1.0.0" || !idOk) { fail("models.basics"); }
-        if (main && (group?.title && tm.title !== group.title || group?.description && tm.description !== group.description)) { fail("models.developer-text"); }
-        if (Object.keys(tm).some(key => key !== "events" && forbiddenModel.has(key) || forbidden.has(key))) { fail("models.forbidden"); }
-        try { if (validateModel(tm).length) { fail("models.official-schema"); } } catch { fail("models.official-schema"); }
-        const recorded = (pointer: string, aspect: string, actual: unknown): void => {
-            const rows = interpretations.filter(item => item.file === model.file && item.pointer === pointer && item.aspect === aspect);
-            if (rows.length !== 1 || !same(rows[0]?.value, actual)) { fail("interpretations.enrichment.unrecorded"); }
-        };
-        recorded("", "deviceType", model.deviceType); recorded("", "title", tm.title); recorded("", "description", tm.description);
-        for (const [aspect, actual] of Object.entries(tm)) {
-            if (!["@context", "@type", "id", "version", "properties", "links", "title", "description"].includes(aspect) &&
-                !forbiddenModel.has(aspect) && !forbidden.has(aspect)) { recorded("", aspect, actual); }
-        }
-        if (typeValues.some(type => type !== "tm:ThingModel")) { recorded("", "type", tm["@type"]); }
-        const approvedLimit = (pointer: string, node: JsonObject): boolean => (mainType(node) === "number" || mainType(node) === "integer") &&
-            typeof node.minimum === "number" && typeof node.maximum === "number" && node.minimum < node.maximum &&
-            ["minimum", "maximum"].every(aspect => interpretations.some(item => item.file === model.file && item.pointer === pointer && item.aspect === aspect &&
-                same(item.value, node[aspect]) && item.origin === "copilot" && item.confidence === "high"));
-        for (const [key, schema] of Object.entries(obj(tm.properties))) {
-            if (!isObject(schema)) { fail("models.schema.contract"); continue; }
-            visitSchema(schema, "/properties/" + segment(key), (node, pointer) => {
-                if (Object.keys(node).some(key => (forbidden.has(key) || forbiddenModel.has(key)) && !(limits.has(key) && approvedLimit(pointer, node)))) {
-                    fail("models.constraints.forbidden");
-                }
-                if (pointer.includes("/properties/") && !pointer.includes("/items") && !pointer.includes("/oneOf/") && !pointer.includes("/anyOf/") &&
-                    (!text(node.title) || !text(node.description))) { fail("models.properties.enriched"); }
-                for (const [aspect, actual] of Object.entries(node)) {
-                    if (!structural.has(aspect) && (!forbidden.has(aspect) || limits.has(aspect)) && !forbiddenModel.has(aspect)) { recorded(pointer, aspect, actual); }
-                }
-            });
-        }
-        for (const [key, value] of Object.entries(obj(tm.events))) {
-            const pointer = "/events/" + segment(key);
-            if (!isObject(value) || !isObject(value.data) || Object.keys(value).some(aspect => !["@type", "title", "description", "data"].includes(aspect))) {
-                fail("models.events.contract"); continue;
-            }
-            if (!text(value.title) || !text(value.description)) { fail("models.properties.enriched"); }
-            for (const aspect of ["@type", "title", "description"]) { if (value[aspect] !== undefined) { recorded(pointer, aspect, value[aspect]); } }
-            visitSchema(value.data, pointer + "/data", (node, at) => {
-                if (Object.keys(node).some(aspect => (forbidden.has(aspect) || forbiddenModel.has(aspect)) && !(limits.has(aspect) && approvedLimit(at, node)))) {
-                    fail("models.constraints.forbidden");
-                }
-                for (const [aspect, actual] of Object.entries(node)) {
-                    if (!structural.has(aspect) && (!forbidden.has(aspect) || limits.has(aspect)) && !forbiddenModel.has(aspect)) { recorded(at, aspect, actual); }
-                }
-            });
-        }
-    }
-    for (const item of interpretations) {
-        if (!safeModelFile(item.file) || !byFile.has(item.file) || typeof item.pointer !== "string" || !text(item.aspect) || !confidence(item.confidence) ||
-            !text(item.evidence) || !Array.isArray(item.alternatives) || !Object.prototype.hasOwnProperty.call(item, "value")) { fail("interpretations.contract"); }
-    }
-    for (const item of classifications) {
-        if (!names.has(item.deviceType) || !text(item.source) || !text(item.path) || !classes.includes(item.class as FieldClass) ||
-            !confidence(item.confidence)) { fail("classifications.contract"); }
-        const fixed = developerClass(summary, String(item.source), String(item.path));
-        if (fixed !== undefined && item.class !== fixed) { fail("classifications.developer"); }
-    }
-    for (const item of excluded) {
-        if (!names.has(item.deviceType) || !text(item.source) || !text(item.path) || !classes.includes(item.class as FieldClass) || !text(item.reason)) { fail("excluded.contract"); }
-    }
-    for (const itemValue of list(value.suggestions)) {
-        const item = obj(itemValue);
-        const kinds = ["range", "enum", "event", "rename", "exclude", "include", "duplicate", "other"];
-        if (!safeModelFile(item.file) || !byFile.has(item.file) || typeof item.pointer !== "string" || !kinds.includes(item.kind as string) ||
-            !confidence(item.confidence) || !text(item.rationale) || !text(item.evidence) || !Object.prototype.hasOwnProperty.call(item, "proposedValue")) { fail("suggestions.contract"); }
-    }
-    if (list(value.questions).some(question => !text(question))) { fail("questions.contract"); }
-    if (value.requestedAdditions !== undefined && !Array.isArray(value.requestedAdditions)) { fail("additions.contract"); }
-    if (additions.length && !instructed) { fail("additions.without-instructions"); }
-    for (const item of additions) {
-        if (!safeModelFile(item.file) || typeof item.pointer !== "string" || !text(item.instruction) || !text(item.rationale) ||
-            (instructed && !usedAdditions.has(item))) { fail("additions.contract"); }
-    }
+    for (const model of models) { checkModel(model, lists, developerTypes, context, validateModel, fail); }
+    checkReplyItems(value, lists, summary, fail);
     return errors.length ? { errors } : { reply: value as unknown as DoReply, errors };
 }
 
@@ -1002,9 +962,14 @@ export function validateDoReply(value: unknown, summary: DataSummary, context: G
 export interface PromptSource { template: string; reference?: ReferenceExample; }
 /** A request failure whose message is safe to show: it never contains reply, prompt or summary content. */
 export class RequestFailure extends Error { }
+/** Why Copilot's part of a generation fell short. Callers decide by `code`; `message` is safe to show. */
+export interface GenerationFailure {
+    code: "copilot-unavailable" | "request-failed" | "answer-unusable" | "partly-described" | "invalid-models";
+    message: string;
+}
 export const copilotUnavailable = "Copilot is not available.";
 export interface GenerationResult {
-    reply: DoReply; source: "copilot" | "deterministic"; failures: string[]; attempts: number;
+    reply: DoReply; source: "copilot" | "deterministic"; failures: GenerationFailure[]; attempts: number;
     /** Fields Copilot described, out of all fields in the summary. */
     described: number; fields: number;
 }
@@ -1026,10 +991,11 @@ export async function generateDoReply(summary: DataSummary, context: GenerationC
         fixedClasses: new Set((summary.decisions?.classifications || []).map(item => fieldKey(item.source, item.path))),
         instructed: context.instructions.trim().length > 0,
     };
-    const failures: string[] = [];
+    const failures: GenerationFailure[] = [];
+    const fail = (code: GenerationFailure["code"], message: string): GenerationFailure => ({ code, message });
     const enrichment = emptyEnrichment();
     let attempts = 0, answered = 0;
-    if (!request) { failures.push(copilotUnavailable); }
+    if (!request) { failures.push(fail("copilot-unavailable", copilotUnavailable)); }
     else {
         parts: for (let index = 0; index < parts.length; index++) {
             const label = parts.length > 1 ? `Part ${index + 1} of ${parts.length}: ` : "";
@@ -1044,7 +1010,7 @@ export async function generateDoReply(summary: DataSummary, context: GenerationC
                 catch (error) {
                     checkCancellation(token);
                     if (error instanceof GenerationCancelled || ["Canceled", "CancellationError", "AbortError"].includes(String(obj(error).name))) { throw new GenerationCancelled(); }
-                    failures.push(error instanceof RequestFailure ? error.message : "Copilot could not complete the request.");
+                    failures.push(fail("request-failed", error instanceof RequestFailure ? error.message : "Copilot could not complete the request."));
                     // Limits, permissions and timeouts affect every part, so stop asking.
                     break parts;
                 }
@@ -1052,7 +1018,7 @@ export async function generateDoReply(summary: DataSummary, context: GenerationC
                 const checked = checkEnrichment(response, { ...scope, fields: parts[index], first: index === 0 });
                 if (checked.enrichment) { mergeEnrichment(enrichment, checked.enrichment); answered++; usable = true; continue; }
                 if (attempt === 2) {
-                    failures.push(`Copilot's answer${parts.length > 1 ? ` for part ${index + 1}` : ""} could not be used (${checked.errors.join(", ")}).`);
+                    failures.push(fail("answer-unusable", `Copilot's answer${parts.length > 1 ? ` for part ${index + 1}` : ""} could not be used (${checked.errors.join(", ")}).`));
                 }
                 nextPrompt = prompts[index] + "\n\n# REPAIR\nReturn a complete replacement JSON object for this part. Failed checks:\n" +
                     checked.errors.map(error => "- " + error).join("\n") + "\nDo not reproduce the previous response.";
@@ -1068,12 +1034,13 @@ export async function generateDoReply(summary: DataSummary, context: GenerationC
             const reply = draftDoReply(summary, context, validateModel, enrichment);
             const described = enrichment.fields.size;
             if (described < fields.length) {
-                failures.unshift(`Copilot described ${described} of ${fields.length} fields; the others keep rule-based titles and descriptions.`);
+                failures.unshift(fail("partly-described", `Copilot described ${described} of ${fields.length} fields; the others keep rule-based titles and descriptions.`));
             }
             return { reply, source: "copilot", failures, attempts, described, fields: fields.length };
-        } catch { failures.push("Copilot's descriptions did not produce valid models."); }
+        } catch { failures.push(fail("invalid-models", "Copilot's descriptions did not produce valid models.")); }
     }
     const reply = draftDoReply(summary, context, validateModel);
     checkCancellation(token);
-    return { reply, source: "deterministic", failures: [...new Set(failures)], attempts, described: 0, fields: fields.length };
+    const distinct = failures.filter((failure, index) => failures.findIndex(other => other.message === failure.message) === index);
+    return { reply, source: "deterministic", failures: distinct, attempts, described: 0, fields: fields.length };
 }

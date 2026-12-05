@@ -4,7 +4,8 @@
 import * as assert from "assert";
 import * as path from "path";
 import * as vscode from "vscode";
-import { importDataSummary, importDoSamples, dataSummaryCodec } from "../../src/wot/vscode/doImport";
+import { importDataSummary, importDoSamples } from "../../src/wot/vscode/doImport";
+import { dataSummaryCodec } from "../../src/wot/vscode/schemas";
 import { configurationSection, configuredFolder } from "../../src/wot/vscode/folders";
 import { sampleWorkspace } from "../../src/wot/vscode/samples";
 

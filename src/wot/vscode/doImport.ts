@@ -2,23 +2,18 @@
 // Licensed under the MIT license.
 
 import * as vscode from "vscode";
-import { createDataSummaryCodec } from "../core/summary/codec";
 import { DataSummary, SummaryDecisions } from "../core/summary/model";
 import { summarizeObservations } from "../core/summary/summarize";
-import { carryDecisions } from "../core/summary/view";
+import { carryDecisions } from "../core/summary/decisions";
 import { checkCancellation } from "../core/output";
 import { fileTelemetrySource } from "../core/telemetry/source";
 import { chooseWorkspace, configurationSection, configuredFolder } from "./folders";
 import { summaryStem } from "./common";
+import { dataSummaryCodec } from "./schemas";
 
 export const importSamplesCommand = "azure-iot-toolkit.wot.importSamples";
 export const importDataSummaryCommand = "azure-iot-toolkit.wot.importDataSummary";
 type Context = Pick<vscode.ExtensionContext, "extensionUri">;
-
-export async function dataSummaryCodec(context: Context): Promise<ReturnType<typeof createDataSummaryCodec>> {
-    const bytes = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, "resources", "wot", "data-summary.schema.json"));
-    return createDataSummaryCodec(JSON.parse(Buffer.from(bytes).toString("utf8")));
-}
 
 export async function writeDataSummary(context: Context, workspace: vscode.WorkspaceFolder, stem: string, summary: DataSummary): Promise<vscode.Uri> {
     const text = (await dataSummaryCodec(context)).serialize(summary);

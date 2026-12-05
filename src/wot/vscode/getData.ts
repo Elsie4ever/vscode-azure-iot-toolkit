@@ -7,14 +7,14 @@
 import { randomBytes } from "crypto";
 import * as path from "path";
 import * as vscode from "vscode";
-import { isObject } from "../core/detect";
+import { GetDataRequest, GetDataUpdate, parseGetDataRequest, SampleSourceState } from "../core/messages/getData";
 import { tableProblem } from "../core/summary/queries";
 import { describeKinds, isStatisticsRows, recordsFromText, RowKinds } from "../core/telemetry/paste";
 import { fileTelemetrySource } from "../core/telemetry/source";
 import { toObservation } from "../core/samples/observation";
 import { reportCommandError } from "./common";
 import { importDoSamples } from "./doImport";
-import { exportQueryText, FabricContext, saveSampleRows, storedExport, StoredExport, storeExport } from "./fabric";
+import { exportQueryText, FabricContext, saveSampleRows, storedExport, storeExport } from "./fabric";
 import { chooseWorkspace } from "./folders";
 
 export const getDataViewType = "azure-iot-toolkit.wot.getData";
@@ -22,32 +22,7 @@ export const getDataViewType = "azure-iot-toolkit.wot.getData";
 export const acceleratorUrl = "https://dev.azure.com/msazure/One/_git/azure-iot-accelerator-workload-for-fabric-rti-internal";
 type Context = FabricContext & Pick<vscode.ExtensionContext, "subscriptions">;
 
-export type GetDataMessage =
-    | { type: "ready" | "copyQuery" | "browse" | "paste" | "create" | "openAccelerator" }
-    | { type: "setOptions"; options: StoredExport }
-    | { type: "dropUris"; uris: string[] }
-    | { type: "dropText"; name: string; text: string }
-    | { type: "remove"; index: number };
-
-const text = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
-
-export function parseGetDataMessage(value: unknown): GetDataMessage | undefined {
-    if (!isObject(value)) { return undefined; }
-    if (["ready", "copyQuery", "browse", "paste", "create", "openAccelerator"].includes(value.type as string)) { return { type: value.type as "ready" }; }
-    if (value.type === "setOptions" && isObject(value.options)) {
-        const options = value.options;
-        const whole = (item: unknown, max: number): item is number => typeof item === "number" && Number.isInteger(item) && item >= 1 && item <= max;
-        if (text(options.telemetry, 256) && text(options.twin, 256) && whole(options.days, 365) && whole(options.devices, 10000)) {
-            return { type: "setOptions", options: { telemetry: options.telemetry.trim(), twin: options.twin.trim(), days: options.days, devices: options.devices } };
-        }
-    }
-    if (value.type === "dropUris" && Array.isArray(value.uris) && value.uris.length <= 100 && value.uris.every((uri) => text(uri, 4096))) {
-        return { type: "dropUris", uris: value.uris as string[] };
-    }
-    if (value.type === "dropText" && text(value.name, 260) && text(value.text, 50 * 1024 * 1024)) { return { type: "dropText", name: value.name, text: value.text }; }
-    if (value.type === "remove" && typeof value.index === "number" && Number.isInteger(value.index) && value.index >= 0) { return { type: "remove", index: value.index }; }
-    return undefined;
-}
+export { GetDataRequest as GetDataMessage, parseGetDataRequest as parseGetDataMessage } from "../core/messages/getData";
 
 /** Counts rows and data kinds of a sample file without keeping it in memory. */
 export async function describeFile(uri: vscode.Uri): Promise<{ kinds: RowKinds; statistics: boolean }> {
@@ -64,11 +39,48 @@ export async function describeFile(uri: vscode.Uri): Promise<{ kinds: RowKinds; 
     return { kinds, statistics };
 }
 
-interface Source { uri: vscode.Uri; label: string; detail: string; }
+interface Source extends SampleSourceState { uri: vscode.Uri; }
+
+/** What a Get data session needs from VS Code; tests can pass their own. */
+export interface GetDataServices {
+    describe(uri: vscode.Uri): Promise<{ kinds: RowKinds; statistics: boolean }>;
+    saveRows(name: string, records: unknown[]): Promise<vscode.Uri>;
+    createSummary(uris: vscode.Uri[]): Promise<vscode.Uri | undefined>;
+}
+
+/** The files and pasted rows collected on the Get data page, and creating the summary from them. Knows nothing about the webview. */
+export class GetDataSession {
+    private readonly items: Source[] = [];
+
+    constructor(private readonly services: GetDataServices) { }
+
+    get sources(): SampleSourceState[] { return this.items.map(({ label, detail, hasTelemetry, hasTwin }) => ({ label, detail, hasTelemetry, hasTwin })); }
+    get isEmpty(): boolean { return !this.items.length; }
+
+    async addFile(uri: vscode.Uri, label = path.basename(uri.fsPath)): Promise<void> {
+        if (this.items.some((source) => source.uri.toString() === uri.toString())) { return; }
+        const { kinds, statistics } = await this.services.describe(uri);
+        if (statistics) { throw new Error("This file holds exact ranges from the statistics query. Drop it on the Device Data Summary editor instead."); }
+        this.items.push({ uri, label, detail: describeKinds(kinds), hasTelemetry: kinds.telemetry > 0, hasTwin: kinds.twin > 0 });
+    }
+
+    async addText(name: string, text: string, label: string): Promise<void> {
+        const records = await recordsFromText(text);
+        if (isStatisticsRows(records)) { throw new Error("These rows are exact ranges from the statistics query. Paste them in the Device Data Summary editor instead."); }
+        await this.addFile(await this.services.saveRows(name, records), label);
+    }
+
+    remove(index: number): void { this.items.splice(index, 1); }
+
+    async create(): Promise<vscode.Uri | undefined> {
+        if (!this.items.length) { throw new Error("Add at least one file or paste rows first."); }
+        return this.services.createSummary(this.items.map((source) => source.uri));
+    }
+}
 
 export class GetDataPanel {
     private static current: GetDataPanel | undefined;
-    private readonly sources: Source[] = [];
+    private readonly session: GetDataSession;
     private busy = "";
 
     static async show(context: Context, folder?: vscode.WorkspaceFolder): Promise<GetDataPanel | undefined> {
@@ -83,34 +95,26 @@ export class GetDataPanel {
         return GetDataPanel.current;
     }
 
-    private constructor(private readonly context: Context, private readonly workspace: vscode.WorkspaceFolder, readonly panel: vscode.WebviewPanel) {
-        const listener = panel.webview.onDidReceiveMessage((value) => this.handle(parseGetDataMessage(value)));
+    private constructor(private readonly context: Context, workspace: vscode.WorkspaceFolder, readonly panel: vscode.WebviewPanel) {
+        this.session = new GetDataSession({
+            describe: describeFile,
+            saveRows: (name, records) => saveSampleRows(workspace, name, records),
+            createSummary: (uris) => importDoSamples(context, uris, { workspace }),
+        });
+        const listener = panel.webview.onDidReceiveMessage((value) => this.handle(parseGetDataRequest(value)));
         panel.onDidDispose(() => { listener.dispose(); GetDataPanel.current = undefined; });
     }
 
     private post(): void {
-        void this.panel.webview.postMessage({ type: "state", options: storedExport(this.context), busy: this.busy,
-            sources: this.sources.map(({ label, detail }) => ({ label, detail })) });
-    }
-
-    private async add(uri: vscode.Uri, label = path.basename(uri.fsPath)): Promise<void> {
-        if (this.sources.some((source) => source.uri.toString() === uri.toString())) { return; }
-        const { kinds, statistics } = await describeFile(uri);
-        if (statistics) { throw new Error("This file holds exact ranges from the statistics query. Drop it on the Device Data Summary editor instead."); }
-        this.sources.push({ uri, label, detail: describeKinds(kinds) });
-    }
-
-    private async addText(name: string, text: string, label: string): Promise<void> {
-        const records = await recordsFromText(text);
-        if (isStatisticsRows(records)) { throw new Error("These rows are exact ranges from the statistics query. Paste them in the Device Data Summary editor instead."); }
-        await this.add(await saveSampleRows(this.workspace, name, records), label);
+        const update: GetDataUpdate = { type: "state", options: storedExport(this.context), busy: this.busy, sources: this.session.sources };
+        void this.panel.webview.postMessage(update);
     }
 
     /** Adds files chosen outside the page (for example from the Explorer's context menu), shown with their rows and data kinds. */
     async addFiles(uris: vscode.Uri[]): Promise<void> {
         this.busy = vscode.l10n.t("Reading rows…");
         this.post();
-        try { for (const uri of uris) { await this.add(uri); } }
+        try { for (const uri of uris) { await this.session.addFile(uri); } }
         catch (error) { await reportCommandError(error); }
         finally {
             this.busy = "";
@@ -118,7 +122,7 @@ export class GetDataPanel {
         }
     }
 
-    async handle(message: GetDataMessage | undefined): Promise<void> {
+    async handle(message: GetDataRequest | undefined): Promise<void> {
         if (!message) { return; }
         try {
             if (message.type === "ready") { this.post(); return; }
@@ -136,29 +140,28 @@ export class GetDataPanel {
                     vscode.l10n.t("Export query copied. Replace YourDOObservationTable with your table name, or enter the table names here first."));
                 return;
             }
-            if (message.type === "remove") { this.sources.splice(message.index, 1); this.post(); return; }
+            if (message.type === "remove") { this.session.remove(message.index); this.post(); return; }
             this.busy = message.type === "create" ? vscode.l10n.t("Creating the Device Data Summary…") : vscode.l10n.t("Reading rows…");
             this.post();
             try {
                 if (message.type === "browse") {
                     const files = await vscode.window.showOpenDialog({ canSelectMany: true, openLabel: vscode.l10n.t("Add"),
                         filters: { "CSV / JSON / JSON Lines": ["csv", "json", "jsonl", "ndjson"] } });
-                    for (const file of files || []) { await this.add(file); }
+                    for (const file of files || []) { await this.session.addFile(file); }
                 } else if (message.type === "dropUris") {
                     for (const value of message.uris) {
                         const uri = vscode.Uri.parse(value, true);
                         if (uri.scheme !== "file") { throw new Error("Only local files can be added."); }
-                        await this.add(uri);
+                        await this.session.addFile(uri);
                     }
                 } else if (message.type === "dropText") {
-                    await this.addText(message.name, message.text, message.name);
+                    await this.session.addText(message.name, message.text, message.name);
                 } else if (message.type === "paste") {
                     const clipboard = await vscode.env.clipboard.readText();
                     if (!clipboard.trim()) { throw new Error("The clipboard is empty. In Fabric, click in the result grid, press Ctrl+A, then Ctrl+C."); }
-                    await this.addText("pasted-rows", clipboard, vscode.l10n.t("Pasted rows"));
+                    await this.session.addText("pasted-rows", clipboard, vscode.l10n.t("Pasted rows"));
                 } else if (message.type === "create") {
-                    if (!this.sources.length) { throw new Error("Add at least one file or paste rows first."); }
-                    const created = await importDoSamples(this.context, this.sources.map((source) => source.uri), { workspace: this.workspace });
+                    const created = await this.session.create();
                     if (created) { this.panel.dispose(); }
                     return;
                 }

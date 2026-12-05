@@ -6,7 +6,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { DataSummary } from "../../src/wot/core/summary/model";
 import { generateDoModels } from "../../src/wot/vscode/doGeneration";
-import { dataSummaryCodec } from "../../src/wot/vscode/doImport";
+import { dataSummaryCodec } from "../../src/wot/vscode/schemas";
 import { configurationSection } from "../../src/wot/vscode/folders";
 import { applyClassification, applyMessage, parseMessage, summaryEditorViewType, summaryViewHtml } from "../../src/wot/vscode/summaryEditor";
 import { importDoSamples } from "../../src/wot/vscode/doImport";

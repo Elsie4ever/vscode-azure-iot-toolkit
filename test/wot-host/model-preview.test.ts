@@ -5,7 +5,7 @@ import * as assert from "assert";
 import * as path from "path";
 import * as vscode from "vscode";
 import { generateDoModels } from "../../src/wot/vscode/doGeneration";
-import { dataSummaryCodec } from "../../src/wot/vscode/doImport";
+import { dataSummaryCodec } from "../../src/wot/vscode/schemas";
 import { configurationSection } from "../../src/wot/vscode/folders";
 import { mainModelFor, modelPreviewViewType, previewModelCommand, revealPointer } from "../../src/wot/vscode/modelPreview";
 

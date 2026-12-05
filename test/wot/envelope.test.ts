@@ -4,7 +4,8 @@
 import * as assert from "assert";
 import { readFileSync } from "fs";
 import * as path from "path";
-import { buildDoPrompt, deviceTypeGroups, draftDoReply, GenerationContext, ruleClass } from "../../src/wot/core/ai/doGeneration";
+import { buildDoPrompt, draftDoReply, GenerationContext } from "../../src/wot/core/ai/doGeneration";
+import { deviceTypeGroups, ruleClass } from "../../src/wot/core/summary/rules";
 import { toObservation } from "../../src/wot/core/samples/observation";
 import { createDataSummaryCodec } from "../../src/wot/core/summary/codec";
 import { DataSummary } from "../../src/wot/core/summary/model";

@@ -6,10 +6,11 @@ import { findNodeAtLocation, parseTree } from "jsonc-parser";
 import * as path from "path";
 import * as vscode from "vscode";
 import { jsonPath } from "../core/ai/review";
+import { ModelPreviewRequest, ModelPreviewUpdate, parseModelPreviewRequest } from "../core/messages/modelPreview";
 import { buildModelPreview, componentLinks, PreviewInput } from "../core/preview";
 import { ModelValidator } from "../core/validate";
-import { loadValidator } from "./common";
-import { notesFor } from "./modelHints";
+import { notesFor } from "./reviewNotes";
+import { loadValidator } from "./schemas";
 
 type Context = Pick<vscode.ExtensionContext, "extensionUri" | "subscriptions">;
 export const previewModelCommand = "azure-iot-toolkit.wot.previewModel";
@@ -66,7 +67,7 @@ class Preview implements vscode.Disposable {
     private readonly disposables: vscode.Disposable[] = [];
 
     constructor(readonly main: vscode.Uri, readonly panel: vscode.WebviewPanel, private readonly validator: () => Promise<ModelValidator>) {
-        this.disposables.push(panel.webview.onDidReceiveMessage((message: unknown) => this.receive(message)));
+        this.disposables.push(panel.webview.onDidReceiveMessage((message: unknown) => this.receive(parseModelPreviewRequest(message))));
     }
 
     covers(uri: vscode.Uri): boolean {
@@ -87,16 +88,15 @@ class Preview implements vscode.Disposable {
         const notes = (await notesFor(this.main))?.notes;
         const preview = buildModelPreview({ file: path.posix.basename(this.main.path), text: mainText }, components, notes, await this.validator());
         this.panel.title = vscode.l10n.t("Preview {0}", preview.models[0].title);
-        await this.panel.webview.postMessage({ type: "preview", preview });
+        const update: ModelPreviewUpdate = { type: "preview", preview };
+        await this.panel.webview.postMessage(update);
     }
 
-    private receive(message: unknown): void {
-        if (typeof message !== "object" || message === null) { return; }
-        const { type, file, pointer } = message as { type?: unknown; file?: unknown; pointer?: unknown };
-        if (type === "ready") { void this.update(); return; }
-        if (type === "reveal" && typeof file === "string" && typeof pointer === "string" && pointer.startsWith("/properties/") && pointer.length < 2000) {
-            const target = this.files.find((uri) => path.posix.basename(uri.path) === file);
-            if (target) { void revealPointer(target, pointer, this.panel.viewColumn); }
+    private receive(message: ModelPreviewRequest | undefined): void {
+        if (message?.type === "ready") { void this.update(); return; }
+        if (message?.type === "reveal") {
+            const target = this.files.find((uri) => path.posix.basename(uri.path) === message.file);
+            if (target) { void revealPointer(target, message.pointer, this.panel.viewColumn); }
         }
     }
 

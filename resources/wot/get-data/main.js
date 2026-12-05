@@ -4,6 +4,8 @@
 // Get device data page. Every action goes to the extension, which validates it; this script only renders state.
 (function () {
     const vscode = acquireVsCodeApi();
+    /** @param {import("../../../src/wot/core/messages/getData").GetDataRequest} message */
+    const send = (message) => vscode.postMessage(message);
     const app = document.getElementById("app");
     const tableName = /^[A-Za-z_][A-Za-z0-9_.-]{0,255}$/;
     let state = { options: { telemetry: "", twin: "", days: 7, devices: 200 }, sources: [], busy: "" };
@@ -27,7 +29,7 @@
         const options = Object.assign({}, state.options, { [key]: value });
         state.options = options;
         if ((key === "telemetry" || key === "twin") && value && !tableName.test(value)) { render(); return; }
-        vscode.postMessage({ type: "setOptions", options });
+        send({ type: "setOptions", options });
     }
 
     /** Files dropped from the Explorer arrive as URIs; files dropped from the operating system are read here. */
@@ -37,10 +39,10 @@
         const transfer = event.dataTransfer;
         const list = transfer.getData("application/vnd.code.uri-list") || transfer.getData("text/uri-list");
         const uris = list.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
-        if (uris.length) { vscode.postMessage({ type: "dropUris", uris }); return; }
+        if (uris.length) { send({ type: "dropUris", uris }); return; }
         for (const file of [...transfer.files]) {
             if (file.size > 50 * 1024 * 1024) { continue; }
-            vscode.postMessage({ type: "dropText", name: file.name, text: await file.text() });
+            send({ type: "dropText", name: file.name, text: await file.text() });
         }
     }
 
@@ -63,8 +65,8 @@
 
     function render() {
         const busy = !!state.busy;
-        const telemetry = state.sources.some((source) => /telemetry/.test(source.detail));
-        const twin = state.sources.some((source) => /twin/.test(source.detail));
+        const telemetry = state.sources.some((source) => source.hasTelemetry);
+        const twin = state.sources.some((source) => source.hasTwin);
         app.replaceChildren(
             h("h1", {}, "Get device data"),
             h("p", { className: "lead" }, "A Thing Model is built from a sample of what your devices already send. Export a sample from Fabric, " +
@@ -73,7 +75,7 @@
                 h("summary", {}, h("b", {}, "Before you start")),
                 h("ul", {},
                     h("li", {}, "Your IoT Hub data needs to reach a Fabric Eventhouse through the ",
-                        h("button", { className: "link", onclick: () => vscode.postMessage({ type: "openAccelerator" }) }, "Azure IoT accelerator workload for Fabric Real-Time Intelligence"),
+                        h("button", { className: "link", onclick: () => send({ type: "openAccelerator" }) }, "Azure IoT accelerator workload for Fabric Real-Time Intelligence"),
                         ". It stores one DO Observation per row in a ", h("code", {}, "data"), " column, with ", h("code", {}, "headers"), " and ",
                         h("code", {}, "user_headers"), ". The export query reads these columns."),
                     h("li", {}, "If you route IoT Hub to an Eventstream yourself, the rows are raw IoT Hub messages without these columns, and the query can't read them yet."),
@@ -88,7 +90,7 @@
                     h("div", { className: "row" },
                         field("Look back", select("days", [[1, "1 day"], [3, "3 days"], [7, "7 days"], [14, "14 days"], [30, "30 days"]], "Look back")),
                         field("Devices, at most", select("devices", [[50, "50"], [200, "200"], [1000, "1,000"], [5000, "5,000"]], "Devices, at most"))),
-                    h("button", { onclick: () => vscode.postMessage({ type: "copyQuery" }) }, "Copy export query"),
+                    h("button", { onclick: () => send({ type: "copyQuery" }) }, "Copy export query"),
                     h("details", {}, h("summary", {}, "What the query keeps"),
                         h("p", { className: "hint" }, "Up to 20 messages for each device and each kind of message (for example motor, hydraulics), " +
                             "spread over the days you chose, so rare messages are not lost. At most 100 per device and data kind, but every kind of message keeps at least one. " +
@@ -103,16 +105,16 @@
                 h("section", { className: "step" },
                     h("h2", {}, h("span", { className: "num" }, "3"), "Bring the result here"),
                     h("div", { className: "drop", tabindex: "0", role: "button", "aria-label": "Add files",
-                        onclick: () => vscode.postMessage({ type: "browse" }), onkeydown: (event) => { if (event.key === "Enter" || event.key === " ") { vscode.postMessage({ type: "browse" }); } } },
+                        onclick: () => send({ type: "browse" }), onkeydown: (event) => { if (event.key === "Enter" || event.key === " ") { send({ type: "browse" }); } } },
                         h("strong", {}, "Drop CSV or JSON files here"), h("span", {}, "or click to browse…"),
                         h("span", { className: "hint" }, "Hold Shift while dropping from the Explorer.")),
                     h("div", { className: "or" }, "or"),
-                    h("div", { className: "center" }, h("button", { className: "secondary", disabled: busy, onclick: () => vscode.postMessage({ type: "paste" }) }, "Paste copied rows")),
+                    h("div", { className: "center" }, h("button", { className: "secondary", disabled: busy, onclick: () => send({ type: "paste" }) }, "Paste copied rows")),
                     state.sources.length ? h("ul", { className: "sources" }, state.sources.map((source, index) => h("li", {},
                         h("span", { className: "source-name", title: source.label }, source.label),
                         h("span", { className: "hint" }, source.detail),
                         h("button", { className: "link", title: `Remove ${source.label}`, "aria-label": `Remove ${source.label}`,
-                            onclick: () => vscode.postMessage({ type: "remove", index }) }, "×")))) : null)),
+                            onclick: () => send({ type: "remove", index }) }, "×")))) : null)),
             h("section", { className: "optional" },
                 h("b", {}, "Exact ranges from all data (optional). "),
                 h("span", { className: "hint" }, "A sample only shows the values it happened to catch. After the summary opens, use Get exact ranges… " +
@@ -121,7 +123,7 @@
                 h("span", { className: "hint", role: "status" }, state.busy || (state.sources.length ?
                     `${state.sources.length} source${state.sources.length === 1 ? "" : "s"} ready` + (telemetry || twin ? ` · ${[telemetry ? "telemetry" : "", twin ? "twin updates" : ""].filter(Boolean).join(" and ")}` : "") +
                     (telemetry && !twin ? " · add the twin export too for reported and desired properties" : "") : "Add at least one file or paste rows.")),
-                h("button", { disabled: busy || !state.sources.length, onclick: () => vscode.postMessage({ type: "create" }) }, "Create Device Data Summary")));
+                h("button", { disabled: busy || !state.sources.length, onclick: () => send({ type: "create" }) }, "Create Device Data Summary")));
     }
 
     document.addEventListener("dragover", (event) => { event.preventDefault(); document.body.classList.add("dragging"); });
@@ -131,5 +133,5 @@
         if (event.data && event.data.type === "state") { state = event.data; render(); }
     });
     render();
-    vscode.postMessage({ type: "ready" });
+    send({ type: "ready" });
 })();

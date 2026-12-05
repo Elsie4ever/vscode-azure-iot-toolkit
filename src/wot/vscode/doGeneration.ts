@@ -3,14 +3,14 @@
 
 import * as path from "path";
 import * as vscode from "vscode";
-import { buildDoPrompt, copilotUnavailable, DoReply, generateDoReply, GenerationContext, PromptSource, RequestFailure } from "../core/ai/doGeneration";
+import { instructionsMaxLength } from "../core/summary/decisions";
+import { buildDoPrompt, DoReply, generateDoReply, GenerationContext, PromptSource, RequestFailure } from "../core/ai/doGeneration";
 import { createReviewNotes } from "../core/ai/review";
 import { DataSummary } from "../core/summary/model";
 import { Cancellation, checkCancellation, GenerationCancelled } from "../core/output";
-import { loadValidator } from "./common";
-import { dataSummaryCodec } from "./doImport";
 import { chooseWorkspace, configurationSection, configuredFolder } from "./folders";
-import { reviewFolder } from "./modelHints";
+import { reviewFolder } from "./reviewNotes";
+import { dataSummaryCodec, loadValidator } from "./schemas";
 
 type Context = Pick<vscode.ExtensionContext, "extensionUri" | "subscriptions">;
 export interface GenerationOptions {
@@ -63,9 +63,8 @@ async function promptSource(context: Context): Promise<PromptSource> {
     return { template, reference: { notes, summary: (await dataSummaryCodec(context)).parse(example) } };
 }
 
-const maxInstructionLength = 2000;
 export function instructionError(value: string): string | undefined {
-    if (value.length > maxInstructionLength) { return vscode.l10n.t("Keep instructions under {0} characters.", maxInstructionLength); }
+    if (value.length > instructionsMaxLength) { return vscode.l10n.t("Keep instructions under {0} characters.", instructionsMaxLength); }
     if (/urn:azureiot:adr:/i.test(value)) { return vscode.l10n.t("Remove full device IDs (urn:azureiot:adr:...) from the instructions."); }
     return undefined;
 }
@@ -251,9 +250,10 @@ export async function generateDoModels(
         }
         const result = await generateDoReply(input.summary, input.developer, validateModel, prompt, request, token, report);
         // Generating without Copilot never asked for it, so "Copilot is not available" is not a failure there.
-        const failures = result.failures.filter((failure) => useCopilot || failure !== copilotUnavailable).map((failure) => failure === copilotUnavailable ? (useCopilot && !allowed
-            ? vscode.l10n.t("Copilot is disabled or the workspace is untrusted.")
-            : vscode.l10n.t("No Copilot language model is available. Sign in to GitHub Copilot, or check that your plan includes Copilot Chat.")) : failure);
+        const failures = result.failures.filter((failure) => useCopilot || failure.code !== "copilot-unavailable").map((failure) =>
+            failure.code !== "copilot-unavailable" ? failure.message
+            : useCopilot && !allowed ? vscode.l10n.t("Copilot is disabled or the workspace is untrusted.")
+            : vscode.l10n.t("No Copilot language model is available. Sign in to GitHub Copilot, or check that your plan includes Copilot Chat."));
         checkCancellation(token);
         report(vscode.l10n.t("Saving the models"));
         return { ...await writeDraftBundle(input.workspace, result.reply, result.source, result.attempts, failures, token, options.useNewFolder),

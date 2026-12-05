@@ -1,6 +1,8 @@
 // Device data summary editor (webview). Renders the view model posted by the extension; never evaluates data as HTML.
 
 const vscode = acquireVsCodeApi();
+/** @param {import("../../../src/wot/core/messages/summaryEditor").SummaryEditorRequest} message */
+const send = (message) => vscode.postMessage(message);
 const app = document.getElementById("app");
 let view;
 let state = Object.assign({ tab: "deviceTypes", text: "", source: "", component: "", deviceType: "", kind: "", selected: "", dismissed: [] },
@@ -41,6 +43,13 @@ function h(tag, attributes, ...children) {
 const number = (value) => typeof value === "number" ? value.toLocaleString() : "";
 const plural = (count, word) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
 const fieldByKey = (key) => view.fields.find((field) => field.key === key);
+/** Field keys are JSON [source, path] pairs (built by the extension); the key of a desired field's reported twin. */
+const reportedKey = (key) => {
+    try {
+        const [source, path] = JSON.parse(key);
+        return source === "desired" ? JSON.stringify(["reported", path]) : undefined;
+    } catch (error) { return undefined; }
+};
 const hasComponents = () => view.totals.components.length > 0;
 
 function badge(field) {
@@ -67,9 +76,9 @@ function header() {
         h("div", { className: "title-row" },
             h("h1", {}, "Device data summary"),
             h("div", { className: "actions" },
-                h("button", { onclick: () => vscode.postMessage({ type: "generate", copilot: true }) }, "Generate with Copilot"),
-                h("button", { className: "secondary", onclick: () => vscode.postMessage({ type: "generate", copilot: false }) }, "Generate without Copilot"),
-                h("button", { className: "secondary", onclick: () => vscode.postMessage({ type: "openText" }) }, "Open as Text"))),
+                h("button", { onclick: () => send({ type: "generate", copilot: true }) }, "Generate with Copilot"),
+                h("button", { className: "secondary", onclick: () => send({ type: "generate", copilot: false }) }, "Generate without Copilot"),
+                h("button", { className: "secondary", onclick: () => send({ type: "openText" }) }, "Open as Text"))),
         h("div", { className: "stats" },
             stat("devices", number(totals.devices)),
             stat("devices with a model", totals.typed ? `${number(totals.typed)} of ${number(totals.devices)}` : "none yet"),
@@ -82,10 +91,10 @@ function header() {
 
 function instructionsBox() {
     let text = view.instructions || "";
-    const commit = () => { if (text.trim() !== (view.instructions || "")) { vscode.postMessage({ type: "setInstructions", text }); } };
+    const commit = () => { if (text.trim() !== (view.instructions || "")) { send({ type: "setInstructions", text }); } };
     return h("details", { className: "instructions", open: view.instructions ? true : undefined },
         h("summary", {}, view.instructions ? "Instructions for Copilot (saved)" : "Instructions for Copilot (optional)"),
-        h("textarea", { rows: "3", maxlength: "2000", "aria-label": "Instructions for Copilot",
+        h("textarea", { rows: "3", maxlength: String(view.instructionsMaxLength), "aria-label": "Instructions for Copilot",
             placeholder: "e.g. add more properties for battery status; use metric units; the devices are industrial water pumps",
             oninput: (event) => { text = event.target.value; }, onchange: commit }, view.instructions || ""),
         h("div", { className: "hint" }, "Used by Generate with Copilot, together with your device types, units and meanings. " +
@@ -97,8 +106,8 @@ const when = (iso) => iso.slice(0, 16).replace("T", " ");
 function coverage() {
     const data = view.coverage;
     const icon = { ok: "✓", warn: "⚠", info: "ℹ" };
-    const act = (action) => vscode.postMessage(action.type === "copyTwinQuery" ? { type: "copyTwinQuery", devices: action.devices } : { type: action.type });
-    const link = (label, type) => h("button", { className: "link", onclick: () => vscode.postMessage({ type }) }, label);
+    const act = (action) => send(action.type === "copyTwinQuery" ? { type: "copyTwinQuery", devices: action.devices } : { type: action.type });
+    const link = (label, type) => h("button", { className: "link", onclick: () => send({ type }) }, label);
     return h("section", { className: "coverage", "aria-label": "Sample coverage" },
         (view.checks || []).map((check) => h("div", { className: `check ${check.level}` },
             h("span", { className: "check-icon", "aria-hidden": "true" }, icon[check.level]),
@@ -124,9 +133,9 @@ document.addEventListener("drop", async (event) => {
     document.body.classList.remove("dropping");
     const list = event.dataTransfer.getData("application/vnd.code.uri-list") || event.dataTransfer.getData("text/uri-list");
     const uris = list.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
-    if (uris.length) { vscode.postMessage({ type: "dropUris", uris }); return; }
+    if (uris.length) { send({ type: "dropUris", uris }); return; }
     for (const file of [...event.dataTransfer.files]) {
-        if (file.size <= 50 * 1024 * 1024) { vscode.postMessage({ type: "dropText", name: file.name, text: await file.text() }); }
+        if (file.size <= 50 * 1024 * 1024) { send({ type: "dropText", name: file.name, text: await file.text() }); }
         else { toast(`${file.name} is larger than 50 MB; drop it from the Explorer (hold Shift) instead.`); }
     }
 });
@@ -151,7 +160,7 @@ function shapeOf(signature) {
     return undefined;
 }
 function sendGroups(next) {
-    vscode.postMessage({ type: "setDeviceTypes", groups: next.filter((group) => group.shapes.length).map(({ name, shapes, title, description, id }) => ({ name, shapes,
+    send({ type: "setDeviceTypes", groups: next.filter((group) => group.shapes.length).map(({ name, shapes, title, description, id }) => ({ name, shapes,
         ...(title ? { title } : {}), ...(description ? { description } : {}), ...(id ? { id } : {}) })) });
 }
 /** Name for a group the developer has not named: the suggested names of its devices, joined. */
@@ -297,7 +306,7 @@ function details(field) {
     let unit = field.unit || "", description = field.description || "";
     const commit = () => {
         if (unit.trim() !== (field.unit || "") || description.trim() !== (field.description || "")) {
-            vscode.postMessage({ type: "setContext", source: field.source, path: field.path, unit, description });
+            send({ type: "setContext", source: field.source, path: field.path, unit, description });
         }
     };
     const nulls = field.nulls;
@@ -305,12 +314,12 @@ function details(field) {
     const kindChoice = h("span", { className: "choice", role: "radiogroup", "aria-label": `Model ${field.path} as` },
         ["property", "event"].map((kind) => h("label", { title: kind === "event" && !field.canBeEvent ? "Only telemetry fields can be events" : "" },
             h("input", { type: "radio", name: "affordance", value: kind, checked: field.kind === kind, disabled: kind === "event" && !field.canBeEvent,
-                onchange: () => vscode.postMessage({ type: "setAffordance", source: field.source, path: field.path, kind }) }),
+                onchange: () => send({ type: "setAffordance", source: field.source, path: field.path, kind }) }),
             kind === "property" ? " Property" : " Event")));
     panel.append(...[h("h2", { title: field.path }, field.name), badge(field),
         line("Path", field.path), hasComponents() ? line("Component", field.component || "(main)") : null, line("Type", field.type),
         line("In model", h("span", {}, h("label", { className: "inline-check" }, h("input", { type: "checkbox", checked: field.included,
-            onchange: (event) => vscode.postMessage({ type: "setIncluded", source: field.source, path: field.path, included: event.target.checked }) }),
+            onchange: (event) => send({ type: "setIncluded", source: field.source, path: field.path, included: event.target.checked }) }),
             "Include in the Thing Model"),
             field.included ? null : h("div", { className: "hint" }, field.decidedClass === notInModel ? "Left out by you." :
                 "Left out: it describes the message (for example its timestamp or type), not the device."))),
@@ -322,7 +331,7 @@ function details(field) {
         nulls ? line("Null values", h("span", {},
             nulls.observed ? `Sent null in ${percent}% of messages.` : "Never sent null.",
             h("label", { className: "inline-check" }, h("input", { type: "checkbox", checked: nulls.allowed,
-                onchange: (event) => vscode.postMessage({ type: "setNullable", source: field.source, path: field.path, allowed: event.target.checked }) }), "Can be null"),
+                onchange: (event) => send({ type: "setNullable", source: field.source, path: field.path, allowed: event.target.checked }) }), "Can be null"),
             nulls.decided ? h("span", { className: "tag known" }, "set by you") : null)) : null,
         field.removals ? line("Removed", `${plural(field.removals, "time")}: in a twin update, null removes the property. It is not a value, so the type has no null.`) : null,
         field.exact ? line("Range, all data", `${number(field.exact.min)} – ${number(field.exact.max)} (${plural(field.exact.count, "value")}, not a limit)`) : null,
@@ -437,7 +446,7 @@ window.addEventListener("message", (event) => {
         if (["deviceTypes", "properties"].includes(message.tab)) { patch.tab = message.tab; }
         if (typeof message.text === "string") { patch.text = message.text; }
         // A desired field the device also reports is shown as its reported (twin) field.
-        const twin = typeof message.selected === "string" && message.selected.startsWith('["desired",') ? '["reported",' + message.selected.slice(11) : undefined;
+        const twin = typeof message.selected === "string" ? reportedKey(message.selected) : undefined;
         const field = typeof message.selected === "string" ? fieldByKey(message.selected) || (twin && fieldByKey(twin)) : undefined;
         if (field) { patch.selected = field.key; }
         save(patch);
@@ -445,7 +454,7 @@ window.addEventListener("message", (event) => {
     }
     if (message && message.type === "error") {
         app.replaceChildren(h("div", { className: "error" }, h("h1", {}, "This data summary cannot be displayed"), h("p", {}, message.message),
-            h("button", { onclick: () => vscode.postMessage({ type: "openText" }) }, "Open as Text")));
+            h("button", { onclick: () => send({ type: "openText" }) }, "Open as Text")));
     }
 });
-vscode.postMessage({ type: "ready" });
+send({ type: "ready" });

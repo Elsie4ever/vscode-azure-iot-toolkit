@@ -9,10 +9,12 @@ import { DataSummary } from "../core/summary/model";
 import { defaultExportDays, defaultExportDevices, ExportOptions, exportQuery, statisticsQuery, tableProblem } from "../core/summary/queries";
 import { isStatisticsRows } from "../core/telemetry/paste";
 import { fileTelemetrySource } from "../core/telemetry/source";
+import { ExportSettings } from "../core/messages/getData";
 import { configuredFolder } from "./folders";
 
 export type FabricContext = Pick<vscode.ExtensionContext, "extensionUri"> & Partial<Pick<vscode.ExtensionContext, "workspaceState">>;
-export interface StoredExport { telemetry: string; twin: string; days: number; devices: number; }
+/** The export options saved for the workspace. */
+export type StoredExport = ExportSettings;
 const stateKey = "azure-iot-toolkit.wot.fabricExport";
 
 export function storedExport(context: FabricContext): StoredExport {

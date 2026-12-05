@@ -4,7 +4,7 @@
 import * as assert from "assert";
 import * as path from "path";
 import * as vscode from "vscode";
-import { dataSummaryCodec } from "../../src/wot/vscode/doImport";
+import { dataSummaryCodec } from "../../src/wot/vscode/schemas";
 import { exportQueryText, storedExport, storeExport } from "../../src/wot/vscode/fabric";
 import { configurationSection, configuredFolder } from "../../src/wot/vscode/folders";
 import { GetDataPanel, parseGetDataMessage } from "../../src/wot/vscode/getData";

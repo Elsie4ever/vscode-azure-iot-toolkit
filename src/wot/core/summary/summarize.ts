@@ -176,6 +176,19 @@ function splitField(labels: Map<string, Map<string, { value: string; constant: b
     return best;
 }
 
+/**
+ * The fields of a payload. Nested objects become paths such as a/b/c, up to three levels; deeper values are one field.
+ * Empty and $-prefixed keys are skipped. `reverse` visits keys last to first at each level.
+ */
+function* payloadLeaves(root: JsonObject, reverse = false, prefix = "", depth = 1): Generator<{ key: string; path: string; value: unknown }> {
+    const entries = Object.entries(root);
+    for (const [key, value] of reverse ? entries.reverse() : entries) {
+        if (!key || key.startsWith("$")) { continue; }
+        const path = prefix ? `${prefix}/${key}` : key;
+        if (isObject(value) && depth < 3) { yield* payloadLeaves(value, reverse, path, depth + 1); } else { yield { key, path, value }; }
+    }
+}
+
 export async function summarizeObservations(
     sources: SampleSource[], options: DataSummaryOptions = {}, token: Cancellation = { isCancellationRequested: false },
     progress: (records: number) => void = () => undefined,
@@ -298,12 +311,9 @@ export async function summarizeObservations(
     function addsFields(observation: DoObservation): boolean {
         const entity = entities.get(observation.entity_id);
         if (!entity) { return true; }
-        const visit = (source: string, root: JsonObject, prefix = "", depth = 1): boolean => {
-            for (const [key, value] of Object.entries(root)) {
-                if (!key || key.startsWith("$")) { continue; }
-                const path = prefix ? `${prefix}/${key}` : key;
-                if (isObject(value) && depth < 3) { if (visit(source, value, path, depth + 1)) { return true; } }
-                else if (key !== "__t" && !(value === null && twinSources.has(source)) && !entity.fields.has(JSON.stringify([source, path]))) { return true; }
+        const visit = (source: string, root: JsonObject): boolean => {
+            for (const { key, path, value } of payloadLeaves(root)) {
+                if (key !== "__t" && !(value === null && twinSources.has(source)) && !entity.fields.has(JSON.stringify([source, path]))) { return true; }
             }
             return false;
         };
@@ -313,22 +323,12 @@ export async function summarizeObservations(
             [[observation.event_kind, observation.component ? { [observation.component]: value } : value]];
         return sections.some(([section, root]) => isObject(root) && visit(section, root));
     }
-    /** Leaf paths of a message (same nesting rules as field paths), used to tell labelled message types apart. */
-    function leafPaths(root: JsonObject, prefix = "", depth = 1, into: string[] = []): string[] {
-        for (const [key, value] of Object.entries(root)) {
-            if (!key || key.startsWith("$")) { continue; }
-            const path = prefix ? `${prefix}/${key}` : key;
-            if (isObject(value) && depth < 3) { leafPaths(value, path, depth + 1, into); } else { into.push(path); }
-        }
-        return into;
+    /** Leaf paths of a message, used to tell labelled message types apart. */
+    function leafPaths(root: JsonObject): string[] {
+        return [...payloadLeaves(root)].map(item => item.path);
     }
-    function walk(entityId: string, entity: Entity, source: string, root: JsonObject, time: number | null, prefix = "", depth = 1): void {
-        for (const [key, value] of Object.entries(root).reverse()) {
-            if (!key || key.startsWith("$")) { continue; }
-            const path = prefix ? `${prefix}/${key}` : key;
-            if (isObject(value) && depth < 3) { walk(entityId, entity, source, value, time, path, depth + 1); }
-            else { leaf(entityId, entity, source, path, value, time); }
-        }
+    function walk(entityId: string, entity: Entity, source: string, root: JsonObject, time: number | null): void {
+        for (const { path, value } of payloadLeaves(root, true)) { leaf(entityId, entity, source, path, value, time); }
     }
     for (const source of sources) {
         checkCancellation(token);
